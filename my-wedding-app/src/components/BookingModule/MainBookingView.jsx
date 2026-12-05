@@ -1,29 +1,28 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
-import EventTile from './EventTile.jsx';
-import SlotAndHallPicker from './SlotAndHallPicker.jsx';
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import axiosClient from "../../utils/axiosClient";
+import EventTile from "./EventTile.jsx";
+import SlotAndHallPicker from "./SlotAndHallPicker.jsx";
 import "../../styles/bookingStyles.css";
 
-import birthdayImage from '../../birthdayimg/birthday.jpg';
-import weddingImage from '../../weddingimg/wedding.jpg';
-import anniversaryImage from '../../anniversaryimages/anniversary.jpg';
-import halfSareeImage from '../../halfsareeimg/halfsaree.jpg';
-
-const API_URL = import.meta.env.VITE_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+import birthdayImage from "../../birthdayimg/birthday.jpg";
+import weddingImage from "../../weddingimg/wedding.jpg";
+import anniversaryImage from "../../anniversaryimages/anniversary.jpg";
+import halfSareeImage from "../../halfsareeimg/halfsaree.jpg";
 
 const events = [
-  { name: 'Birthday Party', img: birthdayImage },
-  { name: 'Wedding', img: weddingImage },
-  { name: 'Anniversary', img: anniversaryImage },
-  { name: 'Half Saree', img: halfSareeImage }
+  { name: "Wedding", img: weddingImage },
+  { name: "Birthday Party", img: birthdayImage },
+  { name: "Anniversary", img: anniversaryImage },
+  { name: "Half Saree", img: halfSareeImage },
 ];
 
 export default function MainBookingView() {
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState("Wedding");
   const [locations, setLocations] = useState([]);
-  const [selectedLocation, setSelectedLocation] = useState('');
-  const [selectedArea, setSelectedArea] = useState('');
-  const [loadingLocations, setLoadingLocations] = useState(true); 
+  const [selectedLocation, setSelectedLocation] = useState("");
+  const [selectedArea, setSelectedArea] = useState("");
+  const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationError, setLocationError] = useState(null);
 
   useEffect(() => {
@@ -31,29 +30,36 @@ export default function MainBookingView() {
       setLoadingLocations(true);
       setLocationError(null);
       try {
-        const res = await axios.get(`${API_URL}/booking/locations`);
-        setLocations(res.data);
+        const res = await axiosClient.get("/booking/locations");
+        const list = Array.isArray(res.data) ? res.data : [];
+        setLocations(list);
+        if (list.length > 0) {
+          setSelectedLocation(list[0].location);
+          if (list[0].areas?.length > 0) setSelectedArea(list[0].areas[0]);
+        }
       } catch (error) {
         console.error("Error fetching locations:", error);
-        setLocationError("Failed to load available locations. Please check server connection.");
-        setLocations([]);
+        setLocationError("Failed to load available locations.");
       } finally {
         setLoadingLocations(false);
       }
     };
-
     fetchLocations();
   }, []);
 
-  const currentAreas = locations.find(loc => loc.location === selectedLocation)?.areas || [];
+  const currentAreas = locations.find((loc) => loc.location === selectedLocation)?.areas || [];
 
   return (
     <div className="booking-view">
-      <h2 className="booking-title">Book Your Special Event 🎉</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+        <h2 className="booking-title" style={{ margin: 0 }}>Book Your Special Event</h2>
+        <Link to="/quotations" className="ent-btn ent-btn-secondary">
+          Need a Custom Multi-Vendor Quote? Open Quotation Builder
+        </Link>
+      </div>
 
-      {}
       <section className="booking-section">
-        <h3 className="section-title">1. Choose Event Type</h3>
+        <h3 className="section-title">1. Choose Event Category</h3>
         <div className="event-grid">
           {events.map((event, idx) => (
             <EventTile
@@ -66,11 +72,10 @@ export default function MainBookingView() {
         </div>
       </section>
 
-      {}
       {selectedEvent && (
         <section className="booking-section location-selector">
-          <h3 className="section-title">2. Select Location and Area</h3>
-          {loadingLocations && <p>Loading available states and areas...</p>}
+          <h3 className="section-title">2. Select City & Area</h3>
+          {loadingLocations && <p>Loading available cities and areas...</p>}
           {locationError && <p className="error-message">{locationError}</p>}
 
           <div className="location-selector-controls">
@@ -79,13 +84,15 @@ export default function MainBookingView() {
               value={selectedLocation}
               onChange={(e) => {
                 setSelectedLocation(e.target.value);
-                setSelectedArea('');
+                setSelectedArea("");
               }}
               disabled={loadingLocations || locations.length === 0}
             >
-              <option value="">Select State/City</option>
-              {locations.map(loc => (
-                <option key={loc.location} value={loc.location}>{loc.location}</option>
+              <option value="">Select City</option>
+              {locations.map((loc) => (
+                <option key={loc.location} value={loc.location}>
+                  {loc.location}
+                </option>
               ))}
             </select>
 
@@ -95,24 +102,21 @@ export default function MainBookingView() {
               onChange={(e) => setSelectedArea(e.target.value)}
               disabled={!selectedLocation || loadingLocations}
             >
-              <option value="">Select Area/Sub-District</option>
-              {currentAreas.map(area => (
-                <option key={area} value={area}>{area}</option>
+              <option value="">All Areas in {selectedLocation || "City"}</option>
+              {currentAreas.map((area) => (
+                <option key={area} value={area}>
+                  {area}
+                </option>
               ))}
             </select>
           </div>
         </section>
       )}
 
-      {}
-      {selectedArea && selectedEvent && (
+      {selectedLocation && selectedEvent && (
         <section className="booking-section">
-          <h3 className="section-title">3. Choose Hall, Date, and Slot</h3>
-          <SlotAndHallPicker
-            location={selectedLocation}
-            area={selectedArea}
-            eventType={selectedEvent}
-          />
+          <h3 className="section-title">3. Venue, Date, Slot & Add-On Services</h3>
+          <SlotAndHallPicker location={selectedLocation} area={selectedArea} eventType={selectedEvent} />
         </section>
       )}
     </div>

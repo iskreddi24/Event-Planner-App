@@ -1,33 +1,22 @@
 const express = require("express");
 const router = express.Router();
-const Query = require("../models/queryModel.cjs");
+const dataStore = require("../services/dataStore.cjs");
+const { protect, admin } = require("../middleware/authMiddleware.cjs");
 
-router.post("/", async (req, res) => {
-  try {
-    const { userId, name, message } = req.body; 
-    
-    if (!userId || !name || !message) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
+router.post("/", protect, (req, res) => {
+  const message = String(req.body?.message || "").trim();
+  if (!message) return res.status(400).json({ error: "Query message is required." });
 
-    const query = new Query({ userId, name, message });
-    await query.save();
-
-    res.status(201).json({ message: "Query submitted successfully" });
-  } catch (err) {
-    console.error("POST /api/queries error:", err);
-    res.status(500).json({ error: err.message });
-  }
+  const query = dataStore.insert("queries", {
+    userId: req.user._id,
+    name: req.body.name || req.user.name,
+    message: message.slice(0, 1000),
+  });
+  res.status(201).json({ message: "Query submitted successfully", query });
 });
 
-router.get("/", async (req, res) => {
-  try {
-    const queries = await Query.find().sort({ createdAt: -1 });
-    res.json(queries);
-  } catch (err) {
-    console.error("GET /api/queries error:", err);
-    res.status(500).json({ error: err.message });
-  }
+router.get("/", protect, admin, (req, res) => {
+  res.json(dataStore.find("queries", {}, { sort: { createdAt: -1 } }));
 });
 
 module.exports = router;

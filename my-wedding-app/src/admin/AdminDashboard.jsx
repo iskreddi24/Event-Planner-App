@@ -1,1195 +1,755 @@
-// // import React, { useEffect, useState, useCallback } from "react";
-// // import axiosClient from "../utils/axiosClient";
-// // import { useAuth } from "../context/AuthContext";
-// // import "../styles/AdminDashboard.css";
-// // import { io } from "socket.io-client";
-// // // import { Button } from "@/components/ui/button";
-
-// // // try/catch icons fallback
-// // let FaCamera, FaPalette, FaConciergeBell, FaCommentDots, GiBigDiamondRing, FaPlus, FaTrash;
-// // try {
-// //     const FaIcons = require("react-icons/fa");
-// //     FaCamera = FaIcons.FaCamera;
-// //     FaPalette = FaIcons.FaPalette;
-// //     FaConciergeBell = FaIcons.FaConciergeBell;
-// //     FaCommentDots = FaIcons.FaCommentDots;
-// //     FaPlus = FaIcons.FaPlus;
-// //     FaTrash = FaIcons.FaTrash;
-// //     const GiIcons = require("react-icons/gi");
-// //     GiBigDiamondRing = GiIcons.GiBigDiamondRing;
-// // } catch (e) {
-// //     FaCamera = () => <span>📸</span>;
-// //     FaPalette = () => <span>🎨</span>;
-// //     FaConciergeBell = () => <span>🛎️</span>;
-// //     FaCommentDots = () => <span>💬</span>;
-// //     GiBigDiamondRing = () => <span>💍</span>;
-// //     FaPlus = () => <span>+</span>;
-// //     FaTrash = () => <span>🗑️</span>;
-// // }
-
-// // const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8080";
-// // const socket = io(SOCKET_URL, { autoConnect: true });
-
-// // const formatDate = (dateString) => (dateString ? new Date(dateString).toLocaleString() : "N/A");
-
-// // export default function AdminDashboard() {
-// //     const { user } = useAuth();
-// //     const [inquiries, setInquiries] = useState([]);
-// //     const [decorationBookings, setDecorationBookings] = useState([]);
-// //     const [photographyBookings, setPhotographyBookings] = useState([]);
-// //     const [queries, setQueries] = useState([]); // chat messages (persisted)
-// //     const [vipBookings, setVipBookings] = useState([]);
-// //     const [vipHalls, setVipHalls] = useState([]);
-// //     const [loading, setLoading] = useState(true);
-// //     const [error, setError] = useState(null);
-
-// //     const [activeTab, setActiveTab] = useState("vip");
-// //     const [newHall, setNewHall] = useState({ name: "", city: "Hyderabad", capacity: "", vipPrice: "", amenities: "" });
-// //     const hallCities = ["Hyderabad", "Mumbai", "Delhi", "Chennai", "Bangalore", "Kolkata"];
-
-// //     // chat states
-// //     const [chat, setChat] = useState([]); // in-memory view (mirrors queries)
-// //     const [adminMsg, setAdminMsg] = useState("");
-
-// //     const isAdmin = user?.role === "admin";
-
-// //     // Fetch helpers
-// //     const fetchInquiries = useCallback(async () => {
-// //         try {
-// //             const res = await axiosClient.get("/contact");
-// //             setInquiries(res.data);
-// //         } catch (err) {
-// //             console.error("Error fetching inquiries:", err);
-// //             setError(err?.response?.data?.message || "Failed to load inquiries.");
-// //         }
-// //     }, []);
-
-// //     const fetchDecorationBookings = useCallback(async () => {
-// //         try {
-// //             const res = await axiosClient.get("/decoration");
-// //             setDecorationBookings(res.data);
-// //         } catch (err) {
-// //             console.error("Error fetching decoration bookings:", err);
-// //         }
-// //     }, []);
-
-// //     const fetchPhotographyBookings = useCallback(async () => {
-// //         try {
-// //             const res = await axiosClient.get("/photography");
-// //             setPhotographyBookings(res.data);
-// //         } catch (err) {
-// //             console.error("Error fetching photography bookings:", err);
-// //         }
-// //     }, []);
-
-// //     const fetchQueries = useCallback(async () => {
-// //         try {
-// //             // GET /api/queries returns array of chat messages sorted by createdAt asc or desc
-// //             const res = await axiosClient.get("/queries");
-// //             setQueries(res.data || []);
-// //             setChat(res.data || []);
-// //         } catch (err) {
-// //             console.error("Error fetching queries:", err);
-// //         }
-// //     }, []);
-
-// //     const fetchVipBookings = useCallback(async () => {
-// //         try {
-// //             const res = await axiosClient.get("/vip");
-// //             setVipBookings(res.data || []);
-// //         } catch (err) {
-// //             console.error("Error fetching VIP bookings:", err);
-// //         }
-// //     }, []);
-
-// //     const fetchVipHalls = useCallback(async () => {
-// //         try {
-// //             const res = await axiosClient.get("/vip/management/halls");
-// //             setVipHalls(res.data || []);
-// //         } catch (err) {
-// //             console.error("Error fetching VIP Halls:", err);
-// //         }
-// //     }, []);
-
-// //     // Add hall
-// //     const handleAddHall = async (e) => {
-// //         e.preventDefault();
-// //         try {
-// //             const hallData = {
-// //                 ...newHall,
-// //                 capacity: parseInt(newHall.capacity, 10),
-// //                 vipPrice: parseFloat(newHall.vipPrice),
-// //                 amenities: newHall.amenities ? newHall.amenities.split(",").map(a => a.trim()).filter(Boolean) : []
-// //             };
-// //             const res = await axiosClient.post("/vip/management/halls", hallData);
-// //             const addedHall = res.data?.data || res.data;
-// //             socket.emit("vipHallUpdated", { type: "added", hall: addedHall });
-// //             setNewHall({ name: "", city: "Hyderabad", capacity: "", vipPrice: "", amenities: "" });
-// //             await fetchVipHalls();
-// //         } catch (err) {
-// //             console.error("Failed to add new VIP hall:", err);
-// //             setError(err?.response?.data?.message || "Server error adding hall");
-// //         }
-// //     };
-
-// //     const handleDeleteHall = async (id) => {
-// //         if (!window.confirm("Are you sure you want to delete this VIP Function Hall?")) return;
-// //         try {
-// //             await axiosClient.delete(`/vip/management/halls/${id}`);
-// //             socket.emit("vipHallUpdated", { type: "deleted", hallId: id });
-// //             fetchVipHalls();
-// //         } catch (err) {
-// //             console.error("Failed to delete VIP hall:", err);
-// //             setError("Failed to delete hall. Check server logs.");
-// //         }
-// //     };
-
-// //     // Update status helper (vip/inquiry/decoration/photography)
-// //     const updateStatus = async (bookingId, newStatus, serviceType) => {
-// //         let endpoint = "";
-// //         let setStateFunc = null;
-
-// //         if (serviceType === "inquiry") {
-// //             endpoint = `/contact/${bookingId}/status`;
-// //             setStateFunc = setInquiries;
-// //         } else if (serviceType === "decoration") {
-// //             endpoint = `/decoration/${bookingId}/status`;
-// //             setStateFunc = setDecorationBookings;
-// //         } else if (serviceType === "photography") {
-// //             endpoint = `/photography/${bookingId}/status`;
-// //             setStateFunc = setPhotographyBookings;
-// //         } else if (serviceType === "vip") {
-// //             endpoint = `/vip/${bookingId}/status`;
-// //             setStateFunc = setVipBookings;
-// //         } else return;
-
-// //         try {
-// //             await axiosClient.put(endpoint, { status: newStatus });
-// //             setStateFunc(prev => prev.map(b => (b._id === bookingId ? { ...b, status: newStatus } : b)));
-// //         } catch (err) {
-// //             console.error(`Error updating ${serviceType} status:`, err);
-// //             // fallback: re-fetch
-// //             if (serviceType === "vip") fetchVipBookings();
-// //             else if (serviceType === "inquiry") fetchInquiries();
-// //             else if (serviceType === "decoration") fetchDecorationBookings();
-// //             else if (serviceType === "photography") fetchPhotographyBookings();
-// //         }
-// //     };
-
-// //     // Admin sends chat message — save to DB and emit
-// //     // Admin sends chat message — save to DB and emit
-// //     const sendAdminMessage = async () => {
-// //         if (!adminMsg.trim()) return;
-
-// //         // 🚨 Ensure the user is logged in and has an ID
-// //         const senderId = user?._id || user?.id; if (!senderId) {
-// //             console.error("Cannot send message: Admin user ID is missing.");
-// //             return; // Prevents the API call if auth context is incomplete
-// //         }
-
-// //         const msg = {
-// //             sender: "Admin",
-// //             text: adminMsg.trim(),
-// //             time: new Date().toLocaleTimeString(),
-// //             // 🆕 Include the user ID here if the backend expects it in the body
-// //             // Note: A well-designed backend usually gets this from the token (req.user), 
-// //             // but if the route doesn't use the 'protect' middleware, this is necessary.
-// //             userId: senderId
-// //         };
-
-// //         try {
-// //             // Update API call to use the full msg object or check backend
-// //             // Assuming the backend Query model requires a 'userId' or 'senderId' 
-// //             // which is why the request is failing validation (400)
-// //             await axiosClient.post("/queries", msg);
-
-// //             // ... (socket emit and state update) ...
-// //             socket.emit("vipChatMessage", msg);
-// //             setAdminMsg("");
-// //             setChat(prev => [...prev, { ...msg, createdAt: new Date().toISOString() }]);
-// //         } catch (err) {
-// //             console.error("Failed to send admin message:", err);
-// //         }
-// //     };
-
-// //     // Socket listeners + initial fetch
-// //     useEffect(() => {
-// //         socket.on("vipChatUpdate", (data) => {
-// //             // data: { sender, text, time }
-// //             // save local view (server also saves)
-// //             setChat(prev => [...prev, data]);
-// //         });
-
-// //         socket.on("vipHallRealtimeUpdate", (payload) => {
-// //             // simple approach: re-fetch halls to keep consistent
-// //             fetchVipHalls();
-// //         });
-
-// //         const loadData = async () => {
-// //             if (!isAdmin) {
-// //                 setLoading(false);
-// //                 return;
-// //             }
-// //             setLoading(true);
-// //             await Promise.all([
-// //                 fetchInquiries(),
-// //                 fetchDecorationBookings(),
-// //                 fetchPhotographyBookings(),
-// //                 fetchQueries(),
-// //                 fetchVipBookings(),
-// //                 fetchVipHalls()
-// //             ]);
-// //             setLoading(false);
-// //         };
-
-// //         loadData();
-
-// //         return () => {
-// //             socket.off("vipChatUpdate");
-// //             socket.off("vipHallRealtimeUpdate");
-// //         };
-// //     }, [isAdmin, fetchInquiries, fetchDecorationBookings, fetchPhotographyBookings, fetchQueries, fetchVipBookings, fetchVipHalls]);
-
-// //     if (!isAdmin) return <p className="admin-error">Access Denied. Admins only.</p>;
-// //     if (loading) return <p className="text-blue-500">Loading Admin Portal Data...</p>;
-// //     if (error) return <p className="admin-error">{error}</p>;
-
-// //     const tabs = [
-// //         { id: "vip", label: `VIP Bookings (${vipBookings.length})`, Icon: GiBigDiamondRing },
-// //         { id: "hall-management", label: `Hall Management (${vipHalls.length})`, Icon: FaPlus },
-// //         { id: "inquiries", label: `Inquiries (${inquiries.length})`, Icon: FaConciergeBell },
-// //         { id: "decoration", label: `Decoration (${decorationBookings.length})`, Icon: FaPalette },
-// //         { id: "photography", label: `Photography (${photographyBookings.length})`, Icon: FaCamera },
-// //         { id: "chat", label: `Live Chat (${chat.length})`, Icon: FaCommentDots },
-// //     ];
-
-// //     return (
-
-// //         <div className="admin-dashboard">
-// //                       <div className="admin-dashboard">
-// //       <div className="admin-header">
-// //         <h2>Admin Dashboard</h2>
-// //         <button
-// //           className="store-btn"
-// //           onClick={() => navigate("/admin/store")}
-// //         >
-// //           🛒 Manage Store
-// //         </button>
-// //       </div>
-
-// //       <div className="admin-cards">
-// //         <div className="admin-card" onClick={() => navigate("/admin/users")}>
-// //           <h3>👥 Manage Users</h3>
-// //           <p>View, update, and delete users</p>
-// //         </div>
-
-// //         <div className="admin-card" onClick={() => navigate("/admin/events")}>
-// //           <h3>🎉 Manage Events</h3>
-// //           <p>Approve, reject, or remove events</p>
-// //         </div>
-
-// //         <div className="admin-card" onClick={() => navigate("/admin/orders")}>
-// //           <h3>📦 Manage Orders</h3>
-// //           <p>Track and handle all event orders</p>
-// //         </div>
-// //       </div>
-// //     </div>
-// //             <h1>Admin Portal Dashboard</h1>
-
-// //             <nav className="admin-tabs">
-// //                 {tabs.map(tab => (
-// //                     <button key={tab.id} className={`tab-button ${activeTab === tab.id ? "active" : ""}`} onClick={() => setActiveTab(tab.id)}>
-// //                         <tab.Icon /> {tab.label}
-// //                     </button>
-
-// //                 ))}
-// //             </nav>
-
-// //             {activeTab === "vip" && (
-// //                 <section className="admin-content-section">
-// //                     <h2>Exclusive VIP Wedding Requests</h2>
-// //                     {vipBookings.length === 0 ? <p>No VIP booking requests have been submitted yet.</p> : (
-// //                         <div className="bookings-grid">
-// //                             {vipBookings.map(b => {
-// //                                 const { _id, userId, city, weddingDate, guestCount, totalBudget, selectedVenue, requiredServices, status = "Pending Quote" } = b;
-// //                                 const statusClass = status.toLowerCase().replace(/\s/g, "-");
-
-// //                                 // 🆕 UPDATED FIELD EXTRACTION TO DISPLAY CUSTOM FIELDS
-// //                                 const decorationTheme = requiredServices?.decorationTheme || "Standard Decor";
-// //                                 const haldiTeamRequired = requiredServices?.haldiTeam ? "Required (Yes)" : "No";
-
-// //                                 return (
-// //                                     <div key={_id} className="admin-card vip-card">
-// //                                         <h3>VIP Request - {city}</h3>
-// //                                         <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-// //                                         <p><strong>User:</strong> {userId?.name || "Unknown User"}</p>
-// //                                         <p><strong>Email:</strong> {userId?.email || "N/A"}</p>
-// //                                         <p><strong>Date:</strong> {formatDate(weddingDate)}</p>
-// //                                         <p><strong>Guests:</strong> {guestCount}</p>
-// //                                         <p><strong>Budget:</strong> ₹{totalBudget?.toLocaleString()}</p>
-// //                                         <p><strong>Venue:</strong> {selectedVenue?.name || "Venue Not Specified"}</p>
-
-// //                                         {/* 🆕 UPDATED DISPLAY */}
-// //                                         <p><strong>Services:</strong> {decorationTheme}</p>
-// //                                         <p><strong>Haldi Team:</strong> {haldiTeamRequired}</p>
-
-// //                                         <div className="admin-actions">
-// //                                             {status !== "Quote Sent" && <button className="accept-btn" onClick={() => updateStatus(_id, "Quote Sent", "vip")}>Quote Sent</button>}
-// //                                             {status !== "Booked" && <button className="complete-btn" onClick={() => updateStatus(_id, "Booked", "vip")}>Booked</button>}
-// //                                             {status !== "Pending Quote" && <button className="pending-btn" onClick={() => updateStatus(_id, "Pending Quote", "vip")}>Reset Pending</button>}
-// //                                         </div>
-// //                                     </div>
-// //                                 );
-// //                             })}
-// //                         </div>
-// //                     )}
-// //                 </section>
-// //             )}
-
-// //             {activeTab === "hall-management" && (
-// //                 <section className="admin-content-section hall-management-section">
-// //                     <h2>Manage VIP Function Halls</h2>
-
-// //                     <form onSubmit={handleAddHall} className="add-hall-form admin-card">
-// //                         <h3><FaPlus /> Add New Exclusive Venue</h3>
-// //                         <input value={newHall.name} onChange={(e) => setNewHall({ ...newHall, name: e.target.value })} placeholder="Venue Name" required />
-// //                         <select value={newHall.city} onChange={(e) => setNewHall({ ...newHall, city: e.target.value })}>
-// //                             {hallCities.map(c => <option key={c} value={c}>{c}</option>)}
-// //                         </select>
-// //                         <input value={newHall.capacity} onChange={(e) => setNewHall({ ...newHall, capacity: e.target.value })} placeholder="Capacity" type="number" required />
-// //                         <input value={newHall.vipPrice} onChange={(e) => setNewHall({ ...newHall, vipPrice: e.target.value })} placeholder="VIP Price (INR)" type="number" required />
-// //                         <input value={newHall.amenities} onChange={(e) => setNewHall({ ...newHall, amenities: e.target.value })} placeholder="Amenities (comma separated)" />
-// //                         <button type="submit" className="accept-btn"><FaPlus /> Add Hall</button>
-// //                     </form>
-
-// //                     <div className="hall-list">
-// //                         <h3>Existing VIP Venues ({vipHalls.length})</h3>
-// //                         <div className="bookings-grid">
-// //                             {vipHalls.map(h => (
-// //                                 <div key={h._id} className="admin-card hall-card">
-// //                                     <h4>{h.name} - {h.city}</h4>
-// //                                     <p>Capacity: <strong>{h.capacity}</strong></p>
-// //                                     <p>VIP Price: <strong>₹{h.vipPrice}</strong></p>
-// //                                     <p>Amenities: {(h.amenities || []).join(", ") || "N/A"}</p>
-// //                                     <button onClick={() => handleDeleteHall(h._id)} className="delete-btn"><FaTrash /> Delete</button>
-// //                                 </div>
-// //                             ))}
-// //                         </div>
-// //                     </div>
-// //                 </section>
-// //             )}
-
-// //             {/* 🛑 INQUIRIES SECTION - UNCHANGED AS REQUESTED */}
-// //             {activeTab === "inquiries" && (
-// //                 <section className="admin-content-section">
-// //                     <h2>Customer Inquiries</h2>
-// //                     {inquiries.length === 0 ? <p>No customer inquiries have been submitted yet.</p> : (
-// //                         <div className="bookings-grid">
-// //                             {inquiries.map(q => {
-// //                                 const { _id, name, email, phone, eventType, eventDate, eventLocation, profession, message, submittedAt, status = "Pending" } = q;
-// //                                 const statusClass = status.toLowerCase();
-// //                                 return (
-// //                                     <div key={_id} className="admin-card">
-// //                                         <h3>{eventType || "General Inquiry"}</h3>
-// //                                         <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-// //                                         <p><strong>Name:</strong> {name}</p>
-// //                                         <p><strong>Email:</strong> {email}</p>
-// //                                         <p><strong>Phone:</strong> {phone || "N/A"}</p>
-// //                                         <p><strong>Event Date:</strong> {formatDate(eventDate)}</p>
-// //                                         <p><strong>Location:</strong> {eventLocation || "N/A"}</p>
-// //                                         <p><strong>Profession:</strong> {profession || "N/A"}</p>
-// //                                         <p><strong>Message:</strong> {message}</p>
-// //                                         <small>Submitted: {formatDate(submittedAt)}</small>
-// //                                         <div className="admin-actions">
-// //                                             {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "inquiry")} className="accept-btn">Contacted</button>}
-// //                                             {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "inquiry")} className="complete-btn">Complete</button>}
-// //                                             {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "inquiry")} className="pending-btn">Reset Pending</button>}
-// //                                         </div>
-// //                                     </div>
-// //                                 );
-// //                             })}
-// //                         </div>
-// //                     )}
-// //                 </section>
-// //             )}
-
-// //             {/* 🛑 DECORATION SECTION - UNCHANGED AS REQUESTED */}
-// //             {activeTab === "decoration" && (
-// //                 <section className="admin-content-section">
-// //                     <h2>Decoration Service Bookings</h2>
-// //                     {decorationBookings.length === 0 ? <p>No decoration bookings have been submitted yet.</p> : (
-// //                         <div className="bookings-grid">
-// //                             {decorationBookings.map(b => {
-// //                                 const { _id, userName, eventType, date, location, budget, message, status = "Pending" } = b;
-// //                                 const statusClass = status.toLowerCase();
-// //                                 return (
-// //                                     <div key={_id} className="admin-card decoration-card">
-// //                                         <h3>{eventType} Decoration</h3>
-// //                                         <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-// //                                         <p><strong>Name:</strong> {userName}</p>
-// //                                         <p><strong>Date:</strong> {formatDate(date)}</p>
-// //                                         <p><strong>Location:</strong> {location}</p>
-// //                                         <p><strong>Budget:</strong> ₹{budget || "N/A"}</p>
-// //                                         <p><strong>Message:</strong> {message}</p>
-// //                                         <div className="admin-actions">
-// //                                             {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "decoration")} className="accept-btn">Contacted</button>}
-// //                                             {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "decoration")} className="complete-btn">Complete</button>}
-// //                                             {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "decoration")} className="pending-btn">Reset Pending</button>}
-// //                                         </div>
-// //                                     </div>
-// //                                 );
-// //                             })}
-// //                         </div>
-// //                     )}
-// //                 </section>
-// //             )}
-
-// //             {/* 🛑 PHOTOGRAPHY SECTION - UNCHANGED AS REQUESTED */}
-// //             {activeTab === "photography" && (
-// //                 <section className="admin-content-section">
-// //                     <h2>Photoshoot Bookings</h2>
-// //                     {photographyBookings.length === 0 ? <p>No photoshoot bookings have been submitted yet.</p> : (
-// //                         <div className="bookings-grid">
-// //                             {photographyBookings.map(b => {
-// //                                 const { _id, userName, eventType, packageType, durationHours, date, location, budget, message, status = "Pending" } = b;
-// //                                 const statusClass = status.toLowerCase();
-// //                                 return (
-// //                                     <div key={_id} className="admin-card photography-card">
-// //                                         <h3>{eventType} Photoshoot ({packageType})</h3>
-// //                                         <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-// //                                         <p><strong>Name:</strong> {userName}</p>
-// //                                         <p><strong>Date:</strong> {formatDate(date)}</p>
-// //                                         <p><strong>Duration:</strong> {durationHours} hours</p>
-// //                                         <p><strong>Location:</strong> {location}</p>
-// //                                         <p><strong>Budget:</strong> ₹{budget || "N/A"}</p>
-// //                                         <p><strong>Message:</strong> {message}</p>
-// //                                         <div className="admin-actions">
-// //                                             {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "photography")} className="accept-btn">Contacted</button>}
-// //                                             {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "photography")} className="complete-btn">Complete</button>}
-// //                                             {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "photography")} className="pending-btn">Reset Pending</button>}
-// //                                         </div>
-// //                                     </div>
-// //                                 );
-// //                             })}
-// //                         </div>
-// //                     )}
-// //                 </section>
-// //             )}
-
-// //             {activeTab === "chat" && (
-// //                 <section className="admin-content-section chat-section">
-// //                     <h2><FaCommentDots /> VIP Live Chat</h2>
-// //                     <div className="chat-box">
-// //                         {chat.length === 0 ? <p>No messages yet.</p> : chat.map((m, i) => (
-// //                             <div key={i} className={`chat-message ${m.sender === "Admin" ? "admin" : "user"}`}>
-// //                                 <strong>{m.sender}</strong>: {m.text} <span className="chat-time">{m.time || formatDate(m.createdAt)}</span>
-// //                             </div>
-// //                         ))}
-// //                     </div>
-// //                     <div className="chat-input">
-// //                         <input value={adminMsg} onChange={(e) => setAdminMsg(e.target.value)} placeholder="Type a message to VIP users..." />
-// //                         <button onClick={sendAdminMessage}>Send</button>
-// //                     </div>
-// //                 </section>
-// //             )}
-// //         </div>
-
-// //     );
-
-// // }
-// import React, { useEffect, useState, useCallback } from "react";
-// import { useNavigate } from "react-router-dom";
-// import axiosClient from "../utils/axiosClient";
-// import { useAuth } from "../context/AuthContext";
-// import "../styles/AdminDashboard.css";
-// import { io } from "socket.io-client";
-
-// // Icons
-// let FaCamera, FaPalette, FaConciergeBell, FaCommentDots, GiBigDiamondRing, FaPlus, FaTrash;
-// try {
-//   const FaIcons = require("react-icons/fa");
-//   FaCamera = FaIcons.FaCamera;
-//   FaPalette = FaIcons.FaPalette;
-//   FaConciergeBell = FaIcons.FaConciergeBell;
-//   FaCommentDots = FaIcons.FaCommentDots;
-//   FaPlus = FaIcons.FaPlus;
-//   FaTrash = FaIcons.FaTrash;
-//   const GiIcons = require("react-icons/gi");
-//   GiBigDiamondRing = GiIcons.GiBigDiamondRing;
-// } catch (e) {
-//   FaCamera = () => <span>📸</span>;
-//   FaPalette = () => <span>🎨</span>;
-//   FaConciergeBell = () => <span>🛎️</span>;
-//   FaCommentDots = () => <span>💬</span>;
-//   GiBigDiamondRing = () => <span>💍</span>;
-//   FaPlus = () => <span>+</span>;
-//   FaTrash = () => <span>🗑️</span>;
-// }
-
-// const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8080";
-// const socket = io(SOCKET_URL, { autoConnect: true });
-
-// const formatDate = (dateString) => (dateString ? new Date(dateString).toLocaleString() : "N/A");
-
-// export default function AdminDashboard() {
-//   const { user } = useAuth();
-//   const navigate = useNavigate();
-
-//   const [inquiries, setInquiries] = useState([]);
-//   const [decorationBookings, setDecorationBookings] = useState([]);
-//   const [photographyBookings, setPhotographyBookings] = useState([]);
-//   const [queries, setQueries] = useState([]);
-//   const [vipBookings, setVipBookings] = useState([]);
-//   const [vipHalls, setVipHalls] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [activeTab, setActiveTab] = useState("vip");
-//   const [newHall, setNewHall] = useState({
-//     name: "",
-//     city: "Hyderabad",
-//     capacity: "",
-//     vipPrice: "",
-//     amenities: "",
-//   });
-//   const hallCities = ["Hyderabad", "Mumbai", "Delhi", "Chennai", "Bangalore", "Kolkata"];
-//   const [chat, setChat] = useState([]);
-//   const [adminMsg, setAdminMsg] = useState("");
-
-//   const isAdmin = user?.role === "admin";
-
-//   // 🔹 FETCH HELPERS (same as before)
-//   const fetchInquiries = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/contact");
-//       setInquiries(res.data);
-//     } catch (err) {
-//       setError("Failed to load inquiries.");
-//     }
-//   }, []);
-
-//   const fetchDecorationBookings = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/decoration");
-//       setDecorationBookings(res.data);
-//     } catch {}
-//   }, []);
-
-//   const fetchPhotographyBookings = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/photography");
-//       setPhotographyBookings(res.data);
-//     } catch {}
-//   }, []);
-
-//   const fetchQueries = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/queries");
-//       setQueries(res.data || []);
-//       setChat(res.data || []);
-//     } catch {}
-//   }, []);
-
-//   const fetchVipBookings = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/vip");
-//       setVipBookings(res.data || []);
-//     } catch {}
-//   }, []);
-
-//   const fetchVipHalls = useCallback(async () => {
-//     try {
-//       const res = await axiosClient.get("/vip/management/halls");
-//       setVipHalls(res.data || []);
-//     } catch {}
-//   }, []);
-
-//   // 🔹 ADD/DELETE HALLS
-//   const handleAddHall = async (e) => {
-//     e.preventDefault();
-//     try {
-//       const hallData = {
-//         ...newHall,
-//         capacity: parseInt(newHall.capacity, 10),
-//         vipPrice: parseFloat(newHall.vipPrice),
-//         amenities: newHall.amenities
-//           ? newHall.amenities.split(",").map((a) => a.trim()).filter(Boolean)
-//           : [],
-//       };
-//       const res = await axiosClient.post("/vip/management/halls", hallData);
-//       const addedHall = res.data?.data || res.data;
-//       socket.emit("vipHallUpdated", { type: "added", hall: addedHall });
-//       setNewHall({ name: "", city: "Hyderabad", capacity: "", vipPrice: "", amenities: "" });
-//       await fetchVipHalls();
-//     } catch {
-//       setError("Server error adding hall");
-//     }
-//   };
-
-//   const handleDeleteHall = async (id) => {
-//     if (!window.confirm("Delete this hall?")) return;
-//     try {
-//       await axiosClient.delete(`/vip/management/halls/${id}`);
-//       socket.emit("vipHallUpdated", { type: "deleted", hallId: id });
-//       fetchVipHalls();
-//     } catch {
-//       setError("Failed to delete hall.");
-//     }
-//   };
-
-//   // 🔹 UPDATE STATUS (same logic)
-//   const updateStatus = async (bookingId, newStatus, type) => {
-//     let endpoint = "";
-//     let setStateFunc = null;
-//     if (type === "inquiry") {
-//       endpoint = `/contact/${bookingId}/status`;
-//       setStateFunc = setInquiries;
-//     } else if (type === "decoration") {
-//       endpoint = `/decoration/${bookingId}/status`;
-//       setStateFunc = setDecorationBookings;
-//     } else if (type === "photography") {
-//       endpoint = `/photography/${bookingId}/status`;
-//       setStateFunc = setPhotographyBookings;
-//     } else if (type === "vip") {
-//       endpoint = `/vip/${bookingId}/status`;
-//       setStateFunc = setVipBookings;
-//     } else return;
-
-//     try {
-//       await axiosClient.put(endpoint, { status: newStatus });
-//       setStateFunc((prev) =>
-//         prev.map((b) => (b._id === bookingId ? { ...b, status: newStatus } : b))
-//       );
-//     } catch (err) {
-//       console.error(err);
-//     }
-//   };
-
-//   // 🔹 CHAT MESSAGE
-//   const sendAdminMessage = async () => {
-//     if (!adminMsg.trim()) return;
-//     const msg = {
-//       sender: "Admin",
-//       text: adminMsg.trim(),
-//       time: new Date().toLocaleTimeString(),
-//       userId: user?._id,
-//     };
-//     try {
-//       await axiosClient.post("/queries", msg);
-//       socket.emit("vipChatMessage", msg);
-//       setAdminMsg("");
-//       setChat((prev) => [...prev, { ...msg, createdAt: new Date().toISOString() }]);
-//     } catch {}
-//   };
-
-//   // 🔹 SOCKET + INITIAL FETCH
-//   useEffect(() => {
-//     socket.on("vipChatUpdate", (data) => setChat((prev) => [...prev, data]));
-//     socket.on("vipHallRealtimeUpdate", fetchVipHalls);
-
-//     const load = async () => {
-//       if (!isAdmin) return setLoading(false);
-//       setLoading(true);
-//       await Promise.all([
-//         fetchInquiries(),
-//         fetchDecorationBookings(),
-//         fetchPhotographyBookings(),
-//         fetchQueries(),
-//         fetchVipBookings(),
-//         fetchVipHalls(),
-//       ]);
-//       setLoading(false);
-//     };
-//     load();
-
-//     return () => {
-//       socket.off("vipChatUpdate");
-//       socket.off("vipHallRealtimeUpdate");
-//     };
-//   }, [isAdmin, fetchInquiries, fetchDecorationBookings, fetchPhotographyBookings, fetchQueries, fetchVipBookings, fetchVipHalls]);
-
-//   if (!isAdmin) return <p>Access Denied. Admins only.</p>;
-//   if (loading) return <p>Loading Admin Portal...</p>;
-//   if (error) return <p className="admin-error">{error}</p>;
-
-//   // 🔹 Tabs (same)
-//   const tabs = [
-//     { id: "vip", label: `VIP Bookings (${vipBookings.length})`, Icon: GiBigDiamondRing },
-//     { id: "hall-management", label: `Hall Management (${vipHalls.length})`, Icon: FaPlus },
-//     { id: "inquiries", label: `Inquiries (${inquiries.length})`, Icon: FaConciergeBell },
-//     { id: "decoration", label: `Decoration (${decorationBookings.length})`, Icon: FaPalette },
-//     { id: "photography", label: `Photography (${photographyBookings.length})`, Icon: FaCamera },
-//     { id: "chat", label: `Live Chat (${chat.length})`, Icon: FaCommentDots },
-//   ];
-
-//   return (
-//     <div className="admin-dashboard">
-//       <div className="admin-header">
-//         <h2>Admin Dashboard</h2>
-//         {/* ✅ Redirects to ProductForm */}
-//         <button className="store-btn" onClick={() => navigate("/admin/store")}>
-//           🛒 Manage Store
-//         </button>
-//       </div>
-
-//       <h1>Admin Portal Dashboard</h1>
-
-//       <nav className="admin-tabs">
-//         {tabs.map((tab) => (
-//           <button
-//             key={tab.id}
-//             className={`tab-button ${activeTab === tab.id ? "active" : ""}`}
-//             onClick={() => setActiveTab(tab.id)}
-//           >
-//             <tab.Icon /> {tab.label}
-//           </button>
-//         ))}
-//       </nav>
-
-//       {/* ✅ Existing tab contents (VIP, Hall, Inquiries, etc.) remain same */}
-//       {/* You can keep your previous sections below here unchanged */}
-
-//     </div>
-
-//   );
-// }
-import React, { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback } from "react";
 import axiosClient from "../utils/axiosClient";
 import { useAuth } from "../context/AuthContext";
-import "../styles/AdminDashboard.css";
-import { io } from "socket.io-client";
+import { socket } from "../utils/socket";
 
-// Icons
-let FaCamera, FaPalette, FaConciergeBell, FaCommentDots, GiBigDiamondRing, FaPlus, FaTrash;
-try {
-    const FaIcons = require("react-icons/fa");
-    FaCamera = FaIcons.FaCamera;
-    FaPalette = FaIcons.FaPalette;
-    FaConciergeBell = FaIcons.FaConciergeBell;
-    FaCommentDots = FaIcons.FaCommentDots;
-    FaPlus = FaIcons.FaPlus;
-    FaTrash = FaIcons.FaTrash;
-    const GiIcons = require("react-icons/gi");
-    GiBigDiamondRing = GiIcons.GiBigDiamondRing;
-} catch (e) {
-    FaCamera = () => <span>📸</span>;
-    FaPalette = () => <span>🎨</span>;
-    FaConciergeBell = () => <span>🛎️</span>;
-    FaCommentDots = () => <span>💬</span>;
-    GiBigDiamondRing = () => <span>💍</span>;
-    FaPlus = () => <span>+</span>;
-    FaTrash = () => <span>🗑️</span>;
-}
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8080";
-const socket = io(SOCKET_URL, { autoConnect: true });
-
-const formatDate = (dateString) => (dateString ? new Date(dateString).toLocaleString() : "N/A");
+const ADMIN_TABS = [
+  { id: "overview", label: "Overview & Analytics" },
+  { id: "bookings", label: "Bookings" },
+  { id: "quotations", label: "Quotations" },
+  { id: "vendors", label: "Vendors & Halls" },
+  { id: "store", label: "Store & Inventory" },
+  { id: "orders", label: "Orders" },
+  { id: "finance", label: "Payments & Refunds" },
+  { id: "crm", label: "CRM Leads & Support" },
+  { id: "coupons", label: "Promotions & Coupons" },
+  { id: "users", label: "Users & Staff RBAC" },
+  { id: "audit", label: "Audit Logs" },
+  { id: "settings", label: "Platform Settings" },
+];
 
 export default function AdminDashboard() {
-    const { user } = useAuth();
-    const navigate = useNavigate();
+  const { isSuperAdmin } = useAuth();
+  const [section, setSection] = useState("overview");
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState(null);
 
-    const [inquiries, setInquiries] = useState([]);
-    const [decorationBookings, setDecorationBookings] = useState([]);
-    const [photographyBookings, setPhotographyBookings] = useState([]);
-    const [queries, setQueries] = useState([]);
-    const [vipBookings, setVipBookings] = useState([]);
-    const [vipHalls, setVipHalls] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [activeTab, setActiveTab] = useState("vip");
-    const [newHall, setNewHall] = useState({
-        name: "",
-        city: "Hyderabad",
-        capacity: "",
-        vipPrice: "",
-        amenities: "",
+  const [overview, setOverview] = useState({ kpis: {}, analytics: {} });
+  const [bookings, setBookings] = useState([]);
+  const [quotations, setQuotations] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [finance, setFinance] = useState({ payments: [], refunds: [], invoices: [] });
+  const [leads, setLeads] = useState([]);
+  const [tickets, setTickets] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [settings, setSettings] = useState(null);
+
+  // Forms
+  const [newProduct, setNewProduct] = useState({ name: "", price: "", stock: "25", category: "", description: "", sku: "" });
+  const [newCoupon, setNewCoupon] = useState({ code: "", description: "", discountType: "percent", discountValue: "10", minOrderAmount: "1000" });
+  const [newStaff, setNewStaff] = useState({ name: "", email: "", password: "", role: "event_manager" });
+  const [ticketReply, setTicketReply] = useState({});
+  const [quoteDiscount, setQuoteDiscount] = useState({});
+
+  const notify = (type, text) => {
+    setMsg({ type, text });
+    setTimeout(() => setMsg(null), 4000);
+  };
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [ov, bk, qt, vn, pr, ct, od, fn, ld, tk, cp, us, au, st] = await Promise.all([
+        axiosClient.get("/admin/overview"),
+        axiosClient.get("/booking/all"),
+        axiosClient.get("/quotations"),
+        axiosClient.get("/admin/vendors"),
+        axiosClient.get("/store/products?includeInactive=true"),
+        axiosClient.get("/store/categories"),
+        axiosClient.get("/orders/all"),
+        axiosClient.get("/payments/all"),
+        axiosClient.get("/crm/leads"),
+        axiosClient.get("/crm/tickets"),
+        axiosClient.get("/admin/coupons"),
+        axiosClient.get("/admin/users"),
+        axiosClient.get("/admin/audit-logs"),
+        axiosClient.get("/admin/settings"),
+      ]);
+
+      setOverview(ov.data || { kpis: {}, analytics: {} });
+      setBookings(bk.data?.bookings || []);
+      setQuotations(qt.data?.quotations || []);
+      setVendors(vn.data?.vendors || []);
+      setProducts(pr.data?.items || []);
+      setCategories(Array.isArray(ct.data) ? ct.data : []);
+      setOrders(od.data?.orders || []);
+      setFinance(fn.data || { payments: [], refunds: [], invoices: [] });
+      setLeads(ld.data?.leads || []);
+      setTickets(tk.data?.tickets || []);
+      setCoupons(cp.data?.coupons || []);
+      setUsers(us.data?.users || []);
+      setAuditLogs(au.data?.logs || []);
+      setSettings(st.data?.settings || null);
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Failed to load admin data.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+    const onLiveEvent = () => loadAll();
+    socket.on("booking:updated", onLiveEvent);
+    socket.on("payment:verified", onLiveEvent);
+    return () => {
+      socket.off("booking:updated", onLiveEvent);
+      socket.off("payment:verified", onLiveEvent);
+    };
+  }, [loadAll]);
+
+  const updateBookingStatus = async (id, status, assignedEventManagerId) => {
+    try {
+      await axiosClient.put(`/booking/${id}/status`, { status, assignedEventManagerId });
+      notify("success", "Booking updated.");
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Update failed.");
+    }
+  };
+
+  const sendQuotation = async (q) => {
+    try {
+      const discount = Number(quoteDiscount[q._id] || 0);
+      await axiosClient.put(`/quotations/${q._id}/prepare`, {
+        components: q.components,
+        discount,
+        note: "Reviewed and finalized by JUEYM Admin",
+      });
+      notify("success", `Quotation ${q.quoteNumber} sent to customer.`);
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Failed to send quotation.");
+    }
+  };
+
+  const verifyVendor = async (id, verificationStatus) => {
+    await axiosClient.put(`/admin/vendors/${id}/verify`, { verificationStatus });
+    notify("success", `Vendor marked ${verificationStatus}.`);
+    loadAll();
+  };
+
+  const handleAddProduct = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosClient.post("/store/products", {
+        ...newProduct,
+        price: Number(newProduct.price),
+        stock: Number(newProduct.stock),
+      });
+      setNewProduct({ name: "", price: "", stock: "25", category: "", description: "", sku: "" });
+      notify("success", "Product added to Event Store.");
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Failed to add product.");
+    }
+  };
+
+  const adjustStock = async (p, delta) => {
+    await axiosClient.put(`/store/products/${p._id}`, {
+      stock: Math.max(0, Number(p.stock) + delta),
+      stockReason: delta > 0 ? "Restock" : "Manual reduction",
     });
-    const hallCities = ["Hyderabad", "Mumbai", "Delhi", "Chennai", "Bangalore", "Kolkata"];
-    const [chat, setChat] = useState([]);
-    const [adminMsg, setAdminMsg] = useState("");
+    loadAll();
+  };
 
-    const isAdmin = user?.role === "admin";
+  const handleOrderStatus = async (id, orderStatus) => {
+    await axiosClient.put(`/orders/${id}/status`, { orderStatus });
+    notify("success", `Order updated to ${orderStatus}.`);
+    loadAll();
+  };
 
-    // 🔹 FETCH HELPERS
-    const fetchInquiries = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/contact");
-            setInquiries(res.data);
-        } catch (err) {
-            setError("Failed to load inquiries.");
-        }
-    }, []);
+  const handleRefundAction = async (id, status) => {
+    await axiosClient.put(`/payments/refunds/${id}/process`, { status });
+    notify("success", `Refund marked ${status}.`);
+    loadAll();
+  };
 
-    const fetchDecorationBookings = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/decoration");
-            setDecorationBookings(res.data);
-        } catch { }
-    }, []);
+  const handleLeadStage = async (id, stage) => {
+    await axiosClient.put(`/crm/leads/${id}`, { stage });
+    loadAll();
+  };
 
-    const fetchPhotographyBookings = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/photography");
-            setPhotographyBookings(res.data);
-        } catch { }
-    }, []);
+  const handleReplyTicket = async (id, status) => {
+    const text = ticketReply[id] || "";
+    await axiosClient.post(`/crm/tickets/${id}/reply`, { text, status });
+    setTicketReply((prev) => ({ ...prev, [id]: "" }));
+    notify("success", "Ticket updated.");
+    loadAll();
+  };
 
-    const fetchQueries = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/queries");
-            setQueries(res.data || []);
-            setChat(res.data || []);
-        } catch { }
-    }, []);
+  const handleAddCoupon = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosClient.post("/admin/coupons", {
+        ...newCoupon,
+        discountValue: Number(newCoupon.discountValue),
+        minOrderAmount: Number(newCoupon.minOrderAmount),
+      });
+      setNewCoupon({ code: "", description: "", discountType: "percent", discountValue: "10", minOrderAmount: "1000" });
+      notify("success", "Promotional coupon created.");
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Coupon creation failed.");
+    }
+  };
 
-    const fetchVipBookings = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/vip");
-            setVipBookings(res.data || []);
-        } catch { }
-    }, []);
+  const handleCreateStaff = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosClient.post("/admin/staff", newStaff);
+      setNewStaff({ name: "", email: "", password: "", role: "event_manager" });
+      notify("success", "Staff account created.");
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Failed to create staff account.");
+    }
+  };
 
-    const fetchVipHalls = useCallback(async () => {
-        try {
-            const res = await axiosClient.get("/vip/management/halls");
-            setVipHalls(res.data || []);
-        } catch { }
-    }, []);
+  const handleToggleUserStatus = async (u) => {
+    const next = u.status === "suspended" ? "active" : "suspended";
+    try {
+      await axiosClient.put(`/admin/users/${u._id}/status`, { status: next });
+      notify("info", `Account status changed to ${next}.`);
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Action not permitted.");
+    }
+  };
 
-    // 🔹 ADD/DELETE HALLS
-    const handleAddHall = async (e) => {
-        e.preventDefault();
-        try {
-            const hallData = {
-                ...newHall,
-                capacity: parseInt(newHall.capacity, 10),
-                vipPrice: parseFloat(newHall.vipPrice),
-                amenities: newHall.amenities
-                    ? newHall.amenities.split(",").map((a) => a.trim()).filter(Boolean)
-                    : [],
-            };
-            const res = await axiosClient.post("/vip/management/halls", hallData);
-            const addedHall = res.data?.data || res.data;
-            socket.emit("vipHallUpdated", { type: "added", hall: addedHall });
-            setNewHall({ name: "", city: "Hyderabad", capacity: "", vipPrice: "", amenities: "" });
-            await fetchVipHalls();
-        } catch {
-            setError("Server error adding hall");
-        }
-    };
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosClient.put("/admin/settings", settings);
+      notify("success", "Platform settings saved.");
+      loadAll();
+    } catch (err) {
+      notify("error", err.response?.data?.message || "Only Super Administrators can update settings.");
+    }
+  };
 
-    const handleDeleteHall = async (id) => {
-        if (!window.confirm("Delete this hall?")) return;
-        try {
-            await axiosClient.delete(`/vip/management/halls/${id}`);
-            socket.emit("vipHallUpdated", { type: "deleted", hallId: id });
-            fetchVipHalls();
-        } catch {
-            setError("Failed to delete hall.");
-        }
-    };
+  const handleExportCsv = async () => {
+    try {
+      const res = await axiosClient.get("/admin/export/bookings.csv", { responseType: "blob" });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jueym-bookings-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      notify("error", "CSV export failed.");
+    }
+  };
 
-    // 🔹 UPDATE STATUS
-    const updateStatus = async (bookingId, newStatus, type) => {
-        let endpoint = "";
-        let setStateFunc = null;
-        if (type === "inquiry") {
-            endpoint = `/contact/${bookingId}/status`;
-            setStateFunc = setInquiries;
-        } else if (type === "decoration") {
-            endpoint = `/decoration/${bookingId}/status`;
-            setStateFunc = setDecorationBookings;
-        } else if (type === "photography") {
-            endpoint = `/photography/${bookingId}/status`;
-            setStateFunc = setPhotographyBookings;
-        } else if (type === "vip") {
-            endpoint = `/vip/${bookingId}/status`;
-            setStateFunc = setVipBookings;
-        } else return;
+  const k = overview.kpis || {};
+  const an = overview.analytics || {};
+  const managers = users.filter((u) => u.role === "event_manager" || u.role === "admin" || u.role === "super_admin");
 
-        try {
-            await axiosClient.put(endpoint, { status: newStatus });
-            setStateFunc((prev) =>
-                prev.map((b) => (b._id === bookingId ? { ...b, status: newStatus } : b))
-            );
-        } catch (err) {
-            console.error(err);
-        }
-    };
+  return (
+    <div className="ent-shell">
+      <aside className="ent-sidebar no-print">
+        <div className="ent-sidebar-title">Administration</div>
+        {ADMIN_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`ent-sidebar-btn ${section === t.id ? "active" : ""}`}
+            onClick={() => setSection(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </aside>
 
-    // 🔹 CHAT MESSAGE
-    const sendAdminMessage = async () => {
-        if (!adminMsg.trim()) return;
-        const msg = {
-            sender: "Admin",
-            text: adminMsg.trim(),
-            time: new Date().toLocaleTimeString(),
-            userId: user?._id,
-        };
-        try {
-            await axiosClient.post("/queries", msg);
-            socket.emit("vipChatMessage", msg);
-            setAdminMsg("");
-            setChat((prev) => [...prev, { ...msg, createdAt: new Date().toISOString() }]);
-        } catch { }
-    };
+      <main className="ent-shell-main">
+        {msg && <div className={`ent-alert ent-alert-${msg.type}`}>{msg.text}</div>}
 
-    // 🔹 SOCKET + INITIAL FETCH
-    useEffect(() => {
-        socket.on("vipChatUpdate", (data) => setChat((prev) => [...prev, data]));
-        socket.on("vipHallRealtimeUpdate", fetchVipHalls);
-
-        const load = async () => {
-            if (!isAdmin) return setLoading(false);
-            setLoading(true);
-            await Promise.all([
-                fetchInquiries(),
-                fetchDecorationBookings(),
-                fetchPhotographyBookings(),
-                fetchQueries(),
-                fetchVipBookings(),
-                fetchVipHalls(),
-            ]);
-            setLoading(false);
-        };
-        load();
-
-        return () => {
-            socket.off("vipChatUpdate");
-            socket.off("vipHallRealtimeUpdate");
-        };
-    }, [isAdmin, fetchInquiries, fetchDecorationBookings, fetchPhotographyBookings, fetchQueries, fetchVipBookings, fetchVipHalls]);
-
-    if (!isAdmin) return <p>Access Denied. Admins only.</p>;
-    if (loading) return <p>Loading Admin Portal...</p>;
-    if (error) return <p className="admin-error">{error}</p>;
-
-    // 🔹 Tabs
-    const tabs = [
-        { id: "vip", label: `VIP Bookings (${vipBookings.length})`, Icon: GiBigDiamondRing },
-        { id: "hall-management", label: `Hall Management (${vipHalls.length})`, Icon: FaPlus },
-        { id: "inquiries", label: `Inquiries (${inquiries.length})`, Icon: FaConciergeBell },
-        { id: "decoration", label: `Decoration (${decorationBookings.length})`, Icon: FaPalette },
-        { id: "photography", label: `Photography (${photographyBookings.length})`, Icon: FaCamera },
-        { id: "chat", label: `Live Chat (${chat.length})`, Icon: FaCommentDots },
-    ];
-
-    return (
-        <div className="admin-dashboard">
-            <div className="admin-header">
-                <h2>Admin Dashboard</h2>
-                <button className="store-btn" onClick={() => navigate("/admin/store")}>
-                    🛒 Manage Store
-                </button>
+        {loading ? (
+          <div className="ent-loading-screen"><div className="ent-spinner" /><p>Loading live enterprise metrics...</p></div>
+        ) : section === "overview" ? (
+          <>
+            <div className="ent-page-header">
+              <div>
+                <h1>Executive Overview & Real-Time Analytics</h1>
+                <p>All figures are aggregated directly from verified platform records.</p>
+              </div>
+              <div style={{ display: "flex", gap: 8 }} className="no-print">
+                <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={handleExportCsv}>Export Bookings CSV</button>
+                <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => window.print()}>Print Report</button>
+              </div>
             </div>
 
-            {/* Additional cards from the previous version of the code were included in the commented section. I will keep the cleaner, revised version that follows the header with tabs. */}
-            <h1>Admin Portal Dashboard</h1>
+            <div className="ent-grid-4">
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Total Revenue</span>
+                <span className="ent-kpi-value">₹{Number(k.totalRevenue || 0).toLocaleString("en-IN")}</span>
+                <span className="ent-kpi-sub">Bookings ₹{Number(k.bookingRevenue || 0).toLocaleString("en-IN")} · Store ₹{Number(k.storeRevenue || 0).toLocaleString("en-IN")}</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Net Profit</span>
+                <span className="ent-kpi-value">₹{Number(k.netProfit || 0).toLocaleString("en-IN")}</span>
+                <span className="ent-kpi-sub">Expenses ₹{Number(k.totalExpenses || 0).toLocaleString("en-IN")} · Refunds ₹{Number(k.totalRefunds || 0).toLocaleString("en-IN")}</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Bookings & Events</span>
+                <span className="ent-kpi-value">{k.totalBookings || 0}</span>
+                <span className="ent-kpi-sub">{k.confirmedBookings || 0} Confirmed · {k.upcomingEvents || 0} Upcoming</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Outstanding Balances</span>
+                <span className="ent-kpi-value">₹{Number(k.outstandingPayments || 0).toLocaleString("en-IN")}</span>
+                <span className="ent-kpi-sub">Commission Est: ₹{Number(k.vendorCommissions || 0).toLocaleString("en-IN")}</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Customers</span>
+                <span className="ent-kpi-value">{k.totalCustomers || 0}</span>
+                <span className="ent-kpi-sub">{k.totalOrders || 0} Marketplace Orders</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Vendors</span>
+                <span className="ent-kpi-value">{k.totalVendors || 0}</span>
+                <span className="ent-kpi-sub">{k.pendingVendorApprovals || 0} Pending Approval</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">CRM Leads</span>
+                <span className="ent-kpi-value">{k.totalLeads || 0}</span>
+                <span className="ent-kpi-sub">Conversion: {an.leadConversionRate || 0}%</span>
+              </div>
+              <div className="ent-kpi-card">
+                <span className="ent-kpi-label">Open Support Tickets</span>
+                <span className="ent-kpi-value">{k.openTickets || 0}</span>
+                <span className="ent-kpi-sub">Active customer conversations</span>
+              </div>
+            </div>
 
-            <nav className="admin-tabs">
-                {tabs.map((tab) => (
-                    <button
-                        key={tab.id}
-                        className={`tab-button ${activeTab === tab.id ? "active" : ""}`}
-                        onClick={() => setActiveTab(tab.id)}
-                    >
-                        <tab.Icon /> {tab.label}
-                    </button>
-                ))}
-            </nav>
-
-            {/* VIP Bookings Section (The full content was in the commented block, so I must add it here) */}
-            {activeTab === "vip" && (
-                <section className="admin-content-section">
-                    <h2>Exclusive VIP Wedding Requests</h2>
-                    {vipBookings.length === 0 ? <p>No VIP booking requests have been submitted yet.</p> : (
-                        <div className="bookings-grid">
-                            {vipBookings.map(b => {
-                                const { _id, userId, city, weddingDate, guestCount, totalBudget, selectedVenue, requiredServices, status = "Pending Quote" } = b;
-                                const statusClass = status.toLowerCase().replace(/\s/g, "-");
-
-                                // Field extraction logic
-                                const decorationTheme = requiredServices?.decorationTheme || "Standard Decor";
-                                const haldiTeamRequired = requiredServices?.haldiTeam ? "Required (Yes)" : "No";
-
-                                return (
-                                    <div key={_id} className="admin-card vip-card">
-                                        <h3>VIP Request - {city}</h3>
-                                        <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-                                        <p><strong>User:</strong> {userId?.name || "Unknown User"}</p>
-                                        <p><strong>Email:</strong> {userId?.email || "N/A"}</p>
-                                        <p><strong>Date:</strong> {formatDate(weddingDate)}</p>
-                                        <p><strong>Guests:</strong> {guestCount}</p>
-                                        <p><strong>Budget:</strong> ₹{totalBudget?.toLocaleString()}</p>
-                                        <p><strong>Venue:</strong> {selectedVenue?.name || "Venue Not Specified"}</p>
-
-                                        <p><strong>Services:</strong> {decorationTheme}</p>
-                                        <p><strong>Haldi Team:</strong> {haldiTeamRequired}</p>
-
-                                        <div className="admin-actions">
-                                            {status !== "Quote Sent" && <button className="accept-btn" onClick={() => updateStatus(_id, "Quote Sent", "vip")}>Quote Sent</button>}
-                                            {status !== "Booked" && <button className="complete-btn" onClick={() => updateStatus(_id, "Booked", "vip")}>Booked</button>}
-                                            {status !== "Pending Quote" && <button className="pending-btn" onClick={() => updateStatus(_id, "Pending Quote", "vip")}>Reset Pending</button>}
-                                        </div>
-                                    </div>
-                                );
-                            })}
+            <div className="ent-grid-2">
+              <div className="ent-card">
+                <h3 style={{ marginTop: 0 }}>Revenue by Event Category</h3>
+                {Object.keys(an.revenueByCategory || {}).length === 0 ? (
+                  <p style={{ color: "var(--ent-text-muted)" }}>No settled booking revenue recorded yet.</p>
+                ) : (
+                  Object.entries(an.revenueByCategory).map(([cat, amt]) => {
+                    const pct = k.bookingRevenue > 0 ? Math.min(100, Math.round((amt / k.bookingRevenue) * 100)) : 0;
+                    return (
+                      <div key={cat} style={{ marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.86rem", marginBottom: 4 }}>
+                          <span>{cat}</span><strong>₹{Number(amt).toLocaleString("en-IN")} ({pct}%)</strong>
                         </div>
-                    )}
-                </section>
-            )}
+                        <div className="ent-bar-track"><div className="ent-bar-fill" style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
 
-            {/* Hall Management Section */}
-            {activeTab === "hall-management" && (
-                <section className="admin-content-section hall-management-section">
-                    <h2>Manage VIP Function Halls</h2>
-
-                    <form onSubmit={handleAddHall} className="add-hall-form admin-card">
-                        <h3><FaPlus /> Add New Exclusive Venue</h3>
-                        <input value={newHall.name} onChange={(e) => setNewHall({ ...newHall, name: e.target.value })} placeholder="Venue Name" required />
-                        <select value={newHall.city} onChange={(e) => setNewHall({ ...newHall, city: e.target.value })}>
-                            {hallCities.map(c => <option key={c} value={c}>{c}</option>)}
+              <div className="ent-card">
+                <h3 style={{ marginTop: 0 }}>Revenue by Location</h3>
+                {Object.keys(an.revenueByLocation || {}).length === 0 ? (
+                  <p style={{ color: "var(--ent-text-muted)" }}>No location revenue recorded yet.</p>
+                ) : (
+                  Object.entries(an.revenueByLocation).map(([loc, amt]) => {
+                    const pct = k.bookingRevenue > 0 ? Math.min(100, Math.round((amt / k.bookingRevenue) * 100)) : 0;
+                    return (
+                      <div key={loc} style={{ marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.86rem", marginBottom: 4 }}>
+                          <span>{loc}</span><strong>₹{Number(amt).toLocaleString("en-IN")} ({pct}%)</strong>
+                        </div>
+                        <div className="ent-bar-track"><div className="ent-bar-fill" style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </>
+        ) : section === "bookings" ? (
+          <div className="ent-card">
+            <h2 style={{ marginTop: 0 }}>Booking Management ({bookings.length})</h2>
+            <div className="ent-table-wrap">
+              <table className="ent-table">
+                <thead>
+                  <tr><th>Ref</th><th>Customer</th><th>Event & Venue</th><th>Date</th><th>Total / Paid</th><th>Status</th><th>Assign Manager</th></tr>
+                </thead>
+                <tbody>
+                  {bookings.map((b) => (
+                    <tr key={b._id}>
+                      <td><strong>{b.referenceNumber}</strong></td>
+                      <td>{b.customerName}<br /><span style={{ fontSize: "0.78rem", color: "var(--ent-text-muted)" }}>{b.customerEmail}</span></td>
+                      <td>{b.eventType} · {b.hallName}</td>
+                      <td>{b.date}<br /><span style={{ fontSize: "0.78rem" }}>{b.timeSlot}</span></td>
+                      <td>₹{Number(b.totalAmount).toLocaleString("en-IN")} / ₹{Number(b.paidAmount || 0).toLocaleString("en-IN")}</td>
+                      <td>
+                        <select className="ent-select" value={b.status} onChange={(e) => updateBookingStatus(b._id, e.target.value, b.assignedEventManagerId)}>
+                          {["Pending_Approval", "Awaiting_Payment", "Confirmed", "In_Progress", "Completed", "Cancelled", "Refund_Pending", "Refunded"].map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
                         </select>
-                        <input value={newHall.capacity} onChange={(e) => setNewHall({ ...newHall, capacity: e.target.value })} placeholder="Capacity" type="number" required />
-                        <input value={newHall.vipPrice} onChange={(e) => setNewHall({ ...newHall, vipPrice: e.target.value })} placeholder="VIP Price (INR)" type="number" required />
-                        <input value={newHall.amenities} onChange={(e) => setNewHall({ ...newHall, amenities: e.target.value })} placeholder="Amenities (comma separated)" />
-                        <button type="submit" className="accept-btn"><FaPlus /> Add Hall</button>
-                    </form>
+                      </td>
+                      <td>
+                        <select className="ent-select" value={b.assignedEventManagerId || ""} onChange={(e) => updateBookingStatus(b._id, b.status, e.target.value || null)}>
+                          <option value="">Unassigned</option>
+                          {managers.map((m) => <option key={m._id} value={m._id}>{m.name} ({m.role})</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : section === "quotations" ? (
+          <div className="ent-card">
+            <h2 style={{ marginTop: 0 }}>Quotation Management ({quotations.length})</h2>
+            <div className="ent-table-wrap">
+              <table className="ent-table">
+                <thead>
+                  <tr><th>Quote #</th><th>Customer</th><th>Event</th><th>Total</th><th>Status</th><th>Discount & Send</th></tr>
+                </thead>
+                <tbody>
+                  {quotations.map((q) => (
+                    <tr key={q._id}>
+                      <td><strong>{q.quoteNumber}</strong> (v{q.version})</td>
+                      <td>{q.customerName}</td>
+                      <td>{q.eventType} · {q.eventDate} · {q.location}</td>
+                      <td>₹{Number(q.grandTotal).toLocaleString("en-IN")}</td>
+                      <td><span className="ent-badge ent-badge-info">{q.status}</span></td>
+                      <td style={{ display: "flex", gap: 6 }}>
+                        <input
+                          className="ent-input"
+                          style={{ width: 90 }}
+                          type="number"
+                          placeholder="Disc ₹"
+                          value={quoteDiscount[q._id] || ""}
+                          onChange={(e) => setQuoteDiscount({ ...quoteDiscount, [q._id]: e.target.value })}
+                        />
+                        <button className="ent-btn ent-btn-primary ent-btn-sm" onClick={() => sendQuotation(q)}>
+                          Send Revised Quote
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : section === "vendors" ? (
+          <div className="ent-card">
+            <h2 style={{ marginTop: 0 }}>Vendor & Hall Verification ({vendors.length})</h2>
+            <div className="ent-table-wrap">
+              <table className="ent-table">
+                <thead>
+                  <tr><th>Business</th><th>Owner</th><th>Category</th><th>Location</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  {vendors.map((v) => (
+                    <tr key={v._id}>
+                      <td><strong>{v.businessName}</strong></td>
+                      <td>{v.ownerName}<br /><span style={{ fontSize: "0.8rem", color: "var(--ent-text-muted)" }}>{v.email}</span></td>
+                      <td>{v.category}</td>
+                      <td>{v.area}, {v.location}</td>
+                      <td><span className={`ent-badge ${v.verificationStatus === "Approved" ? "ent-badge-success" : "ent-badge-warning"}`}>{v.verificationStatus}</span></td>
+                      <td style={{ display: "flex", gap: 6 }}>
+                        <button className="ent-btn ent-btn-primary ent-btn-sm" onClick={() => verifyVendor(v._id, "Approved")}>Approve</button>
+                        <button className="ent-btn ent-btn-danger ent-btn-sm" onClick={() => verifyVendor(v._id, "Rejected")}>Reject</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : section === "store" ? (
+          <div className="ent-grid-2">
+            <form className="ent-card" onSubmit={handleAddProduct}>
+              <h3 style={{ marginTop: 0 }}>Add Store Product</h3>
+              <div className="ent-form-grid">
+                <div className="ent-field"><label>Name</label><input className="ent-input" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} required /></div>
+                <div className="ent-field"><label>SKU</label><input className="ent-input" value={newProduct.sku} onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })} placeholder="Auto if empty" /></div>
+                <div className="ent-field"><label>Price (INR)</label><input className="ent-input" type="number" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} required /></div>
+                <div className="ent-field"><label>Initial Stock</label><input className="ent-input" type="number" value={newProduct.stock} onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })} required /></div>
+                <div className="ent-field">
+                  <label>Category</label>
+                  <select className="ent-select" value={newProduct.category} onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}>
+                    <option value="">Select Category</option>
+                    {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="ent-field" style={{ marginTop: 10 }}>
+                <label>Description</label>
+                <textarea className="ent-textarea" rows={2} value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} />
+              </div>
+              <button type="submit" className="ent-btn ent-btn-primary" style={{ marginTop: 12 }}>Create Product</button>
+            </form>
 
-                    <div className="hall-list">
-                        <h3>Existing VIP Venues ({vipHalls.length})</h3>
-                        <div className="bookings-grid">
-                            {vipHalls.map(h => (
-                                <div key={h._id} className="admin-card hall-card">
-                                    <h4>{h.name} - {h.city}</h4>
-                                    <p>Capacity: <strong>{h.capacity}</strong></p>
-                                    <p>VIP Price: <strong>₹{h.vipPrice}</strong></p>
-                                    <p>Amenities: {(h.amenities || []).join(", ") || "N/A"}</p>
-                                    <button onClick={() => handleDeleteHall(h._id)} className="delete-btn"><FaTrash /> Delete</button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* INQUIRIES SECTION */}
-            {activeTab === "inquiries" && (
-                <section className="admin-content-section">
-                    <h2>Customer Inquiries</h2>
-                    {inquiries.length === 0 ? <p>No customer inquiries have been submitted yet.</p> : (
-                        <div className="bookings-grid">
-                            {inquiries.map(q => {
-                                const { _id, name, email, phone, eventType, eventDate, eventLocation, profession, message, submittedAt, status = "Pending" } = q;
-                                const statusClass = status.toLowerCase();
-                                return (
-                                    <div key={_id} className="admin-card">
-                                        <h3>{eventType || "General Inquiry"}</h3>
-                                        <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-                                        <p><strong>Name:</strong> {name}</p>
-                                        <p><strong>Email:</strong> {email}</p>
-                                        <p><strong>Phone:</strong> {phone || "N/A"}</p>
-                                        <p><strong>Event Date:</strong> {formatDate(eventDate)}</p>
-                                        <p><strong>Location:</strong> {eventLocation || "N/A"}</p>
-                                        <p><strong>Profession:</strong> {profession || "N/A"}</p>
-                                        <p><strong>Message:</strong> {message}</p>
-                                        <small>Submitted: {formatDate(submittedAt)}</small>
-                                        <div className="admin-actions">
-                                            {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "inquiry")} className="accept-btn">Contacted</button>}
-                                            {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "inquiry")} className="complete-btn">Complete</button>}
-                                            {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "inquiry")} className="pending-btn">Reset Pending</button>}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>Inventory & Low-Stock Monitor ({products.length})</h3>
+              <div className="ent-table-wrap">
+                <table className="ent-table">
+                  <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Adjust</th></tr></thead>
+                  <tbody>
+                    {products.map((p) => (
+                      <tr key={p._id}>
+                        <td><strong>{p.name}</strong><br /><span style={{ fontSize: "0.75rem", color: "var(--ent-text-muted)" }}>{p.sku}</span></td>
+                        <td>₹{Number(p.price).toLocaleString("en-IN")}</td>
+                        <td>
+                          <span className={`ent-badge ${p.isLowStock ? "ent-badge-danger" : "ent-badge-success"}`}>{p.stock}</span>
+                        </td>
+                        <td style={{ display: "flex", gap: 4 }}>
+                          <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => adjustStock(p, 10)}>+10</button>
+                          <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => adjustStock(p, -5)}>-5</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : section === "orders" ? (
+          <div className="ent-card">
+            <h2 style={{ marginTop: 0 }}>Store Order Management ({orders.length})</h2>
+            <div className="ent-table-wrap">
+              <table className="ent-table">
+                <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Fulfillment Status</th></tr></thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <tr key={o._id}>
+                      <td><strong>{o.orderNumber}</strong></td>
+                      <td>{o.customerName}</td>
+                      <td>₹{Number(o.totalAmount).toLocaleString("en-IN")}</td>
+                      <td><span className="ent-badge ent-badge-success">{o.paymentStatus}</span></td>
+                      <td>
+                        <select className="ent-select" value={o.orderStatus} onChange={(e) => handleOrderStatus(o._id, e.target.value)}>
+                          {["Awaiting_Payment", "Confirmed", "Packed", "Shipped", "Delivered", "Return_Requested", "Refunded"].map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : section === "finance" ? (
+          <div className="ent-grid-2">
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>Payment Ledger ({finance.payments.length})</h3>
+              <div className="ent-table-wrap">
+                <table className="ent-table">
+                  <thead><tr><th>Tx Ref</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {finance.payments.map((p) => (
+                      <tr key={p._id}>
+                        <td><strong>{p.transactionRef}</strong></td>
+                        <td>{p.customerName}</td>
+                        <td>₹{Number(p.amount).toLocaleString("en-IN")}</td>
+                        <td><span className={`ent-badge ${p.status === "Succeeded" ? "ent-badge-success" : "ent-badge-danger"}`}>{p.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>Refund Requests ({finance.refunds.length})</h3>
+              {finance.refunds.length === 0 ? (
+                <p style={{ color: "var(--ent-text-muted)" }}>No refund requests.</p>
+              ) : (
+                finance.refunds.map((r) => (
+                  <div key={r._id} style={{ border: "1px solid var(--ent-border)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                    <strong>{r.referenceNumber}</strong> ({r.bookingRef}) — ₹{Number(r.amount).toLocaleString("en-IN")}{" "}
+                    <span className="ent-badge ent-badge-info">{r.status}</span>
+                    {r.status === "Pending" && (
+                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                        <button className="ent-btn ent-btn-primary ent-btn-sm" onClick={() => handleRefundAction(r._id, "Processed")}>Approve & Process</button>
+                        <button className="ent-btn ent-btn-danger ent-btn-sm" onClick={() => handleRefundAction(r._id, "Rejected")}>Reject</button>
+                      </div>
                     )}
-                </section>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : section === "crm" ? (
+          <div className="ent-grid-2">
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>CRM Lead Pipeline ({leads.length})</h3>
+              {leads.map((l) => (
+                <div key={l._id} style={{ border: "1px solid var(--ent-border)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>{l.name} ({l.eventType})</strong>
+                    <select className="ent-select" style={{ width: "auto" }} value={l.stage} onChange={(e) => handleLeadStage(l._id, e.target.value)}>
+                      {["New Lead", "Contacted", "Qualified", "Quotation Sent", "Negotiation", "Converted", "Lost"].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "var(--ent-text-muted)" }}>
+                    {l.email} · {l.location} · Source: {l.source}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>Customer Support Tickets ({tickets.length})</h3>
+              {tickets.map((t) => (
+                <div key={t._id} style={{ border: "1px solid var(--ent-border)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <strong>{t.ticketNumber}: {t.subject}</strong>
+                    <span className="ent-badge ent-badge-warning">{t.status}</span>
+                  </div>
+                  {(t.replies || []).map((r, i) => (
+                    <p key={i} style={{ fontSize: "0.83rem", margin: "4px 0", color: "var(--ent-text-muted)" }}>
+                      <strong>{r.authorName}:</strong> {r.text}
+                    </p>
+                  ))}
+                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                    <input
+                      className="ent-input"
+                      placeholder="Reply to customer..."
+                      value={ticketReply[t._id] || ""}
+                      onChange={(e) => setTicketReply({ ...ticketReply, [t._id]: e.target.value })}
+                    />
+                    <button className="ent-btn ent-btn-primary ent-btn-sm" onClick={() => handleReplyTicket(t._id, "In_Progress")}>Reply</button>
+                    <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => handleReplyTicket(t._id, "Resolved")}>Resolve</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : section === "coupons" ? (
+          <div className="ent-grid-2">
+            <form className="ent-card" onSubmit={handleAddCoupon}>
+              <h3 style={{ marginTop: 0 }}>Create Promotional Coupon</h3>
+              <div className="ent-form-grid">
+                <div className="ent-field"><label>Code</label><input className="ent-input" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} required /></div>
+                <div className="ent-field">
+                  <label>Type</label>
+                  <select className="ent-select" value={newCoupon.discountType} onChange={(e) => setNewCoupon({ ...newCoupon, discountType: e.target.value })}>
+                    <option value="percent">Percentage (%)</option>
+                    <option value="flat">Flat Amount (INR)</option>
+                  </select>
+                </div>
+                <div className="ent-field"><label>Value</label><input className="ent-input" type="number" value={newCoupon.discountValue} onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })} required /></div>
+                <div className="ent-field"><label>Min Order (INR)</label><input className="ent-input" type="number" value={newCoupon.minOrderAmount} onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })} /></div>
+              </div>
+              <div className="ent-field" style={{ marginTop: 10 }}>
+                <label>Description</label>
+                <input className="ent-input" value={newCoupon.description} onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })} />
+              </div>
+              <button type="submit" className="ent-btn ent-btn-primary" style={{ marginTop: 12 }}>Create Coupon</button>
+            </form>
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>Active Campaigns ({coupons.length})</h3>
+              {coupons.map((c) => (
+                <div key={c._id} style={{ padding: "10px 0", borderBottom: "1px solid var(--ent-border)" }}>
+                  <strong>{c.code}</strong> — {c.discountType === "percent" ? `${c.discountValue}%` : `₹${c.discountValue}`} off · Used {c.usedCount}/{c.usageLimit}
+                  <div style={{ fontSize: "0.82rem", color: "var(--ent-text-muted)" }}>{c.description}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : section === "users" ? (
+          <div className="ent-grid-2">
+            {isSuperAdmin && (
+              <form className="ent-card" onSubmit={handleCreateStaff}>
+                <h3 style={{ marginTop: 0 }}>Provision Staff Account (Super Admin Only)</h3>
+                <div className="ent-form-grid">
+                  <div className="ent-field"><label>Full Name</label><input className="ent-input" value={newStaff.name} onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })} required /></div>
+                  <div className="ent-field"><label>Email</label><input className="ent-input" type="email" value={newStaff.email} onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })} required /></div>
+                  <div className="ent-field"><label>Temporary Password (8+ chars)</label><input className="ent-input" type="password" minLength={8} value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} required /></div>
+                  <div className="ent-field">
+                    <label>Role</label>
+                    <select className="ent-select" value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}>
+                      <option value="event_manager">Event Manager / Employee</option>
+                      <option value="support">Customer Support</option>
+                      <option value="admin">Administrator</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" className="ent-btn ent-btn-primary" style={{ marginTop: 12 }}>Create Staff Account</button>
+              </form>
             )}
-
-            {/* DECORATION SECTION */}
-            {activeTab === "decoration" && (
-                <section className="admin-content-section">
-                    <h2>Decoration Service Bookings</h2>
-                    {decorationBookings.length === 0 ? <p>No decoration bookings have been submitted yet.</p> : (
-                        <div className="bookings-grid">
-                            {decorationBookings.map(b => {
-                                const { _id, userName, eventType, date, location, budget, message, status = "Pending" } = b;
-                                const statusClass = status.toLowerCase();
-                                return (
-                                    <div key={_id} className="admin-card decoration-card">
-                                        <h3>{eventType} Decoration</h3>
-                                        <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-                                        <p><strong>Name:</strong> {userName}</p>
-                                        <p><strong>Date:</strong> {formatDate(date)}</p>
-                                        <p><strong>Location:</strong> {location}</p>
-                                        <p><strong>Budget:</strong> ₹{budget || "N/A"}</p>
-                                        <p><strong>Message:</strong> {message}</p>
-                                        <div className="admin-actions">
-                                            {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "decoration")} className="accept-btn">Contacted</button>}
-                                            {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "decoration")} className="complete-btn">Complete</button>}
-                                            {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "decoration")} className="pending-btn">Reset Pending</button>}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
+            <div className="ent-card">
+              <h3 style={{ marginTop: 0 }}>All Platform Accounts ({users.length})</h3>
+              <div className="ent-table-wrap">
+                <table className="ent-table">
+                  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody>
+                    {users.map((u) => (
+                      <tr key={u._id}>
+                        <td>{u.name}</td>
+                        <td>{u.email}</td>
+                        <td><span className="ent-badge ent-badge-info">{u.role}</span></td>
+                        <td><span className={`ent-badge ${u.status === "suspended" ? "ent-badge-danger" : "ent-badge-success"}`}>{u.status}</span></td>
+                        <td>
+                          {u.role !== "super_admin" && (
+                            <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => handleToggleUserStatus(u)}>
+                              {u.status === "suspended" ? "Activate" : "Suspend"}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : section === "audit" ? (
+          <div className="ent-card">
+            <h2 style={{ marginTop: 0 }}>Immutable Security & Business Audit Logs ({auditLogs.length})</h2>
+            <div className="ent-table-wrap">
+              <table className="ent-table">
+                <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+                <tbody>
+                  {auditLogs.map((log) => (
+                    <tr key={log._id}>
+                      <td style={{ whiteSpace: "nowrap" }}>{new Date(log.createdAt).toLocaleString()}</td>
+                      <td>{log.actorName} ({log.actorRole})</td>
+                      <td><span className="ent-badge ent-badge-neutral">{log.action}</span></td>
+                      <td>{log.entityType}</td>
+                      <td style={{ fontSize: "0.8rem", color: "var(--ent-text-muted)" }}>{JSON.stringify(log.details || {})}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <form className="ent-card" style={{ maxWidth: 680 }} onSubmit={handleSaveSettings}>
+            <h2 style={{ marginTop: 0 }}>Platform Settings & Financial Policies</h2>
+            {!isSuperAdmin && (
+              <div className="ent-alert ent-alert-warning">View-only mode: Only Super Administrators can modify system-wide settings.</div>
             )}
-
-            {/* PHOTOGRAPHY SECTION */}
-            {activeTab === "photography" && (
-                <section className="admin-content-section">
-                    <h2>Photoshoot Bookings</h2>
-                    {photographyBookings.length === 0 ? <p>No photoshoot bookings have been submitted yet.</p> : (
-                        <div className="bookings-grid">
-                            {photographyBookings.map(b => {
-                                const { _id, userName, eventType, packageType, durationHours, date, location, budget, message, status = "Pending" } = b;
-                                const statusClass = status.toLowerCase();
-                                return (
-                                    <div key={_id} className="admin-card photography-card">
-                                        <h3>{eventType} Photoshoot ({packageType})</h3>
-                                        <p><strong>Status:</strong> <span className={`status-badge ${statusClass}`}>{status}</span></p>
-                                        <p><strong>Name:</strong> {userName}</p>
-                                        <p><strong>Date:</strong> {formatDate(date)}</p>
-                                        <p><strong>Duration:</strong> {durationHours} hours</p>
-                                        <p><strong>Location:</strong> {location}</p>
-                                        <p><strong>Budget:</strong> ₹{budget || "N/A"}</p>
-                                        <p><strong>Message:</strong> {message}</p>
-                                        <div className="admin-actions">
-                                            {status !== "Contacted" && <button onClick={() => updateStatus(_id, "Contacted", "photography")} className="accept-btn">Contacted</button>}
-                                            {status !== "Completed" && <button onClick={() => updateStatus(_id, "Completed", "photography")} className="complete-btn">Complete</button>}
-                                            {status !== "Pending" && <button onClick={() => updateStatus(_id, "Pending", "photography")} className="pending-btn">Reset Pending</button>}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
+            {settings && (
+              <div className="ent-form-grid">
+                <div className="ent-field"><label>Company Legal Name</label><input className="ent-input" value={settings.companyLegalName || ""} onChange={(e) => setSettings({ ...settings, companyLegalName: e.target.value })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Company Address</label><input className="ent-input" value={settings.companyAddress || ""} onChange={(e) => setSettings({ ...settings, companyAddress: e.target.value })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Tax Label (e.g., GST / Tax)</label><input className="ent-input" value={settings.taxLabel || ""} onChange={(e) => setSettings({ ...settings, taxLabel: e.target.value })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Tax Registration ID (if applicable)</label><input className="ent-input" value={settings.taxRegistrationId || ""} onChange={(e) => setSettings({ ...settings, taxRegistrationId: e.target.value })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Tax Rate (%)</label><input className="ent-input" type="number" step="0.5" value={settings.taxRatePercent || 0} onChange={(e) => setSettings({ ...settings, taxRatePercent: Number(e.target.value) })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Vendor Commission (%)</label><input className="ent-input" type="number" step="0.5" value={settings.commissionRatePercent || 10} onChange={(e) => setSettings({ ...settings, commissionRatePercent: Number(e.target.value) })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Default Advance Payment (%)</label><input className="ent-input" type="number" value={settings.advancePaymentPercent || 30} onChange={(e) => setSettings({ ...settings, advancePaymentPercent: Number(e.target.value) })} disabled={!isSuperAdmin} /></div>
+                <div className="ent-field"><label>Slot Reservation Hold (minutes)</label><input className="ent-input" type="number" value={settings.reservationHoldMinutes || 20} onChange={(e) => setSettings({ ...settings, reservationHoldMinutes: Number(e.target.value) })} disabled={!isSuperAdmin} /></div>
+              </div>
             )}
-
-            {/* CHAT SECTION */}
-            {activeTab === "chat" && (
-                <section className="admin-content-section chat-section">
-                    <h2><FaCommentDots /> VIP Live Chat</h2>
-                    <div className="chat-box">
-                        {chat.length === 0 ? <p>No messages yet.</p> : chat.map((m, i) => (
-                            <div key={i} className={`chat-message ${m.sender === "Admin" ? "admin" : "user"}`}>
-                                <strong>{m.sender}</strong>: {m.text} <span className="chat-time">{m.time || formatDate(m.createdAt)}</span>
-                            </div>
-                        ))}
-                    </div>
-                    <div className="chat-input">
-                        <input value={adminMsg} onChange={(e) => setAdminMsg(e.target.value)} placeholder="Type a message to VIP users..." />
-                        <button onClick={sendAdminMessage}>Send</button>
-                    </div>
-                </section>
+            {isSuperAdmin && (
+              <button type="submit" className="ent-btn ent-btn-primary" style={{ marginTop: 16 }}>
+                Save System Settings
+              </button>
             )}
-
-        </div>
-    );
+          </form>
+        )}
+      </main>
+    </div>
+  );
 }

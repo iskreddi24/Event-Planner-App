@@ -1,34 +1,37 @@
 const express = require("express");
 const router = express.Router();
-const DecorationService = require("../models/decorationServiceModel.cjs");
+const dataStore = require("../services/dataStore.cjs");
+const { protect, optionalAuth } = require("../middleware/authMiddleware.cjs");
+const { isAdminRole } = require("../config/rbac.cjs");
 
-router.post("/", async (req, res) => {
-  try {
-    const newDecoration = new DecorationService(req.body);
-    await newDecoration.save();
-    res.status(201).json({ message: "Decoration booking created successfully!" });
-  } catch (err) {
-    console.error("Error saving decoration booking:", err);
-    res.status(500).json({ error: "Failed to save decoration booking." });
+router.post("/", optionalAuth, (req, res) => {
+  const { userName, email, phone, eventType, theme, membersCount, date, location, budget, message } = req.body;
+  if (!userName || !email || !eventType) {
+    return res.status(400).json({ error: "Name, email, and event type are required." });
   }
+  const record = dataStore.insert("decorationBookings", {
+    userId: req.user?._id || null,
+    userName: String(userName).trim(),
+    email: String(email).trim(),
+    phone: String(phone || ""),
+    eventType,
+    theme: theme || "Classic Floral",
+    membersCount: Number(membersCount || 100),
+    date: date || "",
+    location: location || "Hyderabad",
+    budget: Number(budget || 0),
+    message: message || "",
+    status: "Pending",
+  });
+  res.status(201).json({ success: true, message: "Decoration booking created successfully!", booking: record });
 });
 
-router.get("/", async (req, res) => {
-  try {
-    const decorations = await DecorationService.find();
-    res.json(decorations);
-  } catch (err) {
-    res.status(500).json({ error: "Error fetching decorations." });
+router.get("/", protect, (req, res) => {
+  let list = dataStore.find("decorationBookings", {}, { sort: { createdAt: -1 } });
+  if (!isAdminRole(req.user.role)) {
+    list = list.filter((b) => String(b.userId) === String(req.user._id) || b.email === req.user.email);
   }
-});
-router.get("/", async (req, res) => {
-  try {
-    const bookings = await DecorationService.find().sort({ createdAt: -1 });
-    res.status(200).json(bookings);
-  } catch (err) {
-    console.error("Error fetching bookings:", err);
-    res.status(500).json({ error: "Failed to fetch bookings" });
-  }
+  res.json(list);
 });
 
 module.exports = router;

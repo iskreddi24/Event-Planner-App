@@ -1,33 +1,33 @@
 const express = require("express");
 const router = express.Router();
-const Message = require("../models/messageModel.cjs"); // new model for messages
+const dataStore = require("../services/dataStore.cjs");
+const { protect } = require("../middleware/authMiddleware.cjs");
+const { isAdminRole } = require("../config/rbac.cjs");
 
-router.post("/", async (req, res) => {
-  try {
-    const { userId, senderName, text } = req.body;
-
-    if (!userId || !senderName || !text) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
-
-    const message = new Message({ userId, senderName, text });
-    await message.save();
-
-    res.status(201).json({ message: "Message sent successfully" });
-  } catch (err) {
-    console.error("POST /api/messages error:", err);
-    res.status(500).json({ error: err.message });
-  }
+router.get("/", protect, (req, res) => {
+  const room = req.query.room || (isAdminRole(req.user.role) ? "vip:concierge" : `vip:${req.user._id}`);
+  const messages = dataStore.find("messages", { room }, { sort: { createdAt: 1 }, limit: 100 });
+  res.json(messages);
 });
 
-router.get("/", async (req, res) => {
-  try {
-    const messages = await Message.find().sort({ createdAt: -1 });
-    res.json(messages);
-  } catch (err) {
-    console.error("GET /api/messages error:", err);
-    res.status(500).json({ error: err.message });
+router.post("/", protect, (req, res) => {
+  const text = String(req.body?.text || "").trim();
+  if (!text) return res.status(400).json({ message: "Message text required." });
+
+  const room = isAdminRole(req.user.role) && req.body.room ? req.body.room : `vip:${req.user._id}`;
+  const msg = dataStore.insert("messages", {
+    room,
+    userId: req.user._id,
+    senderName: req.user.name,
+    senderRole: req.user.role,
+    text: text.slice(0, 1000),
+  });
+
+  if (req.io) {
+    req.io.to(room).emit("vipChatUpdate", msg);
+    req.io.to("role:admin").emit("vipChatUpdate", msg);
   }
+  res.status(201).json(msg);
 });
 
 module.exports = router;

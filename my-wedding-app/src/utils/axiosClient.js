@@ -1,17 +1,30 @@
 import axios from "axios";
 
+let inMemoryAccessToken = null;
+
+export function setAccessToken(token) {
+  inMemoryAccessToken = token || null;
+}
+
+export function getAccessToken() {
+  return inMemoryAccessToken;
+}
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+
 const axiosClient = axios.create({
-  baseURL: "http://localhost:8080/api", 
+  baseURL: API_BASE,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    "X-Requested-With": "JUEYM-Web",
   },
 });
 
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers["Authorization"] = `Bearer ${token}`;
+    if (inMemoryAccessToken) {
+      config.headers["Authorization"] = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },
@@ -20,10 +33,7 @@ axiosClient.interceptors.request.use(
 
 axiosClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    console.error("Axios error:", error.response || error.message);
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 export default axiosClient;

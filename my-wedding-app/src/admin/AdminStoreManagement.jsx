@@ -650,11 +650,9 @@ import React, { useEffect, useState } from "react";
 import { FaEdit, FaTrash, FaPlus, FaTags } from "react-icons/fa";
 import "../styles/AdminStoreManagement.css";
 import axiosClient from "../utils/axiosClient";
-import { io } from "socket.io-client";
+import { socket } from "../utils/socket";
 import Toast from "../components/common/Toast";
 import { useToast } from "../hooks/useToast";
-
-const socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:8080");
 
 const AdminStoreManagement = () => {
   const [products, setProducts] = useState([]);
@@ -733,7 +731,7 @@ const AdminStoreManagement = () => {
       }
       setForm({ name: "", description: "", price: "", stock: "", image: "", category: "" });
       setEditingId(null);
-    } catch (err) {
+    } catch {
       showToast("❌ Error saving product", "error");
     }
   };
@@ -773,7 +771,7 @@ const AdminStoreManagement = () => {
 
       setCategoryName("");
       loadAll();
-    } catch (err) {
+    } catch {
       showToast("❌ Error saving category", "error");
     }
   };

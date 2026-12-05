@@ -1,44 +1,65 @@
 import React from "react";
-import { Outlet, useNavigate, Navigate } from "react-router-dom";
+import { Outlet, Navigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import "../styles/Admin.css";
+import JueymLogo from "../assets/jueym-logo.png";
 
 function AdminLayout() {
-    const { user, isAuthenticated, logout } = useAuth();
-    const navigate = useNavigate();
+  const { user, isAuthenticated, isAdmin, isSuperAdmin, logout } = useAuth();
 
-    if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-    const isAdmin = user?.role === "admin";
-    if (!isAdmin) {
-        return (
-            <div className="admin-access-denied">
-                <h1>Access Denied</h1>
-                <p>You do not have administrative privileges.</p>
-                <button onClick={() => navigate("/dashboard")}>Go to User Dashboard</button>
-            </div>
-        );
-    }
-
+  if (!isAdmin) {
     return (
-        <div className="admin-layout">
-            <header className="admin-header">
-                <h2>Admin Dashboard</h2>
-                <div className="user-info">
-                    <span>Welcome, {user?.name} {user?.role === "admin" && "(Admin)"}</span>
-                    <button onClick={logout}>Logout</button>
-                </div>
-            </header>
-            <main className="admin-main">
-                <nav className="admin-sidebar">
-                    <button onClick={() => navigate("/admin")}>Inquiries</button>
-                </nav>
-                <div className="admin-content">
-                    <Outlet />
-                </div>
-            </main>
+      <div className="ent-page" style={{ maxWidth: 560, textAlign: "center" }}>
+        <div className="ent-card">
+          <h1>Access Denied</h1>
+          <p>Administrator privileges are required to access the JUEYM Enterprise Control Center.</p>
+          <Link to="/dashboard" className="ent-btn ent-btn-primary">
+            Return to Dashboard
+          </Link>
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "var(--ent-bg)" }}>
+      <header
+        className="no-print"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "12px 24px",
+          background: "var(--ent-surface)",
+          borderBottom: "1px solid var(--ent-border)",
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Link to="/" style={{ display: "flex", alignItems: "center" }}>
+            <img src={JueymLogo} alt="JUEYM Events" style={{ height: 34 }} />
+          </Link>
+          <strong>Enterprise Control Center</strong>
+          <span className={`ent-badge ${isSuperAdmin ? "ent-badge-danger" : "ent-badge-info"}`}>
+            {isSuperAdmin ? "Super Administrator" : "Administrator"}
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Link to="/" className="ent-btn ent-btn-secondary ent-btn-sm">Public Site</Link>
+          <Link to="/operations" className="ent-btn ent-btn-secondary ent-btn-sm">Operations</Link>
+          <span style={{ fontSize: "0.88rem", color: "var(--ent-text-muted)" }}>{user?.name}</span>
+          <button type="button" className="ent-btn ent-btn-danger ent-btn-sm" onClick={logout}>
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <Outlet />
+    </div>
+  );
 }
 
 export default AdminLayout;

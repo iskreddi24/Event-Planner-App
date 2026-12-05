@@ -1,110 +1,105 @@
 import React, { useEffect, useState } from "react";
-import "../../src/styles/OrdersPage.css";
-
-const statusSteps = ["Processing", "Shipped", "Out for Delivery", "Delivered"];
-
-const OrderTimeline = ({ currentStatus }) => {
-    const currentIndex = statusSteps.indexOf(currentStatus);
-
-    return (
-        <div className="timeline">
-            {statusSteps.map((step, index) => (
-                <div key={step} className="timeline-step">
-                    <div
-                        className={`circle ${index <= currentIndex ? "active" : ""
-                            }`}
-                    >
-                        {index + 1}
-                    </div>
-                    <p className={`label ${index <= currentIndex ? "active" : ""}`}>
-                        {step}
-                    </p>
-                    {index < statusSteps.length - 1 && (
-                        <div
-                            className={`bar ${index < currentIndex ? "active" : ""}`}
-                        />
-                    )}
-                </div>
-            ))}
-        </div>
-    );
-};
+import { Link } from "react-router-dom";
+import axiosClient from "../utils/axiosClient";
+import { useAuth } from "../context/AuthContext";
+import "../styles/OrdersPage.css";
 
 const OrdersPage = () => {
-    const [orders, setOrders] = useState([]);
+  const { isAuthenticated } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState(null);
 
-    useEffect(() => {
-        const savedOrders = JSON.parse(localStorage.getItem("orders")) || [];
-        setOrders(savedOrders);
-    }, []);
+  const fetchOrders = async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await axiosClient.get("/orders/my-orders");
+      setOrders(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error("Failed to fetch orders:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const getNextStatus = (status) => {
-        if (status === "Processing") return "Shipped";
-        if (status === "Shipped") return "Out for Delivery";
-        if (status === "Out for Delivery") return "Delivered";
-        return "Delivered";
-    };
+  useEffect(() => {
+    fetchOrders();
+  }, [isAuthenticated]);
 
-    const handleTrackUpdate = (id) => {
-        const updated = orders.map((o) =>
-            o.id === id ? { ...o, status: getNextStatus(o.status) } : o
-        );
-        setOrders(updated);
-        localStorage.setItem("orders", JSON.stringify(updated));
-    };
+  const handleReturn = async (orderId) => {
+    try {
+      await axiosClient.post(`/orders/${orderId}/return`, { reason: "Customer return request" });
+      setMsg({ type: "info", text: "Return & refund request submitted to JUEYM Support." });
+      fetchOrders();
+    } catch (err) {
+      setMsg({ type: "error", text: err.response?.data?.message || "Could not submit return request." });
+    }
+  };
 
-    return (
-        <div className="orders-container">
-            <h2>📦 My Orders</h2>
-
-            {orders.length === 0 ? (
-                <p className="no-orders">You haven’t placed any orders yet.</p>
-            ) : (
-                <div className="orders-list">
-                    {orders.map((order) => (
-                        <div className="order-card" key={order.id}>
-                            <h3>Order #{order.id}</h3>
-                            <p><strong>Placed:</strong> {order.createdAt}</p>
-                            <p><strong>Payment:</strong> {order.paymentMethod}</p>
-                            <p><strong>Total:</strong> ₹{order.total}</p>
-
-                            {/* 🔥 Timeline Component */}
-                            <OrderTimeline currentStatus={order.status} />
-
-                            <div className="order-items">
-                                {order.items.map((item) => (
-                                    <div key={item._id} className="order-item">
-                                        <img src={item.image} alt={item.name} />
-                                        <div>
-                                            <h4>{item.name}</h4>
-                                            <p>₹{item.price}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {order.status !== "Delivered" && (
-                                <button
-                                    className="track-btn"
-                                    onClick={() => handleTrackUpdate(order.id)}
-                                >
-                                    Update Tracking →
-                                </button>
-                            )}
-                            <div className="progress-line">
-                                <div
-                                    className="progress-fill"
-                                    style={{ width: `${(statusSteps.indexOf(order.status) / (statusSteps.length - 1)) * 100}%` }}
-                                />
-                            </div>
-
-                        </div>
-
-                    ))}
-                </div>
-            )}
+  return (
+    <div className="ent-page">
+      <div className="ent-page-header">
+        <div>
+          <h1>My Event Store Orders</h1>
+          <p>Real-time order tracking, payment status, and return requests.</p>
         </div>
-    );
+        <Link to="/store" className="ent-btn ent-btn-primary">Continue Shopping</Link>
+      </div>
+
+      {msg && <div className={`ent-alert ent-alert-${msg.type}`}>{msg.text}</div>}
+
+      {!isAuthenticated ? (
+        <div className="ent-card">
+          <p>Please sign in to view your order history.</p>
+          <Link to="/login" className="ent-btn ent-btn-primary">Sign In</Link>
+        </div>
+      ) : loading ? (
+        <div className="ent-loading-screen"><div className="ent-spinner" /></div>
+      ) : orders.length === 0 ? (
+        <div className="ent-card">
+          <p>You have not placed any Event Store orders yet.</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: 16 }}>
+          {orders.map((order) => (
+            <div key={order._id} className="ent-card">
+              <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                <div>
+                  <strong>{order.orderNumber}</strong>
+                  <div style={{ fontSize: "0.82rem", color: "var(--ent-text-muted)" }}>
+                    Placed on {new Date(order.createdAt).toLocaleString()}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span className="ent-badge ent-badge-info">{order.orderStatus}</span>
+                  <span className="ent-badge ent-badge-success">{order.paymentStatus}</span>
+                </div>
+              </div>
+
+              {(order.items || []).map((item, idx) => (
+                <div key={idx} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--ent-border)", fontSize: "0.9rem" }}>
+                  <span>{item.name} × {item.quantity || 1} {item.variant ? `(${item.variant})` : ""}</span>
+                  <span>₹{Number(item.lineTotal || item.price).toLocaleString("en-IN")}</span>
+                </div>
+              ))}
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, flexWrap: "wrap", gap: 10 }}>
+                <strong>Total: ₹{Number(order.totalAmount).toLocaleString("en-IN")}</strong>
+                {order.orderStatus !== "Return_Requested" && (
+                  <button className="ent-btn ent-btn-secondary ent-btn-sm" onClick={() => handleReturn(order._id)}>
+                    Request Return / Refund
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default OrdersPage;

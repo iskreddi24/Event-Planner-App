@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
-import io from "socket.io-client";
+import { socket } from "../utils/socket";
 import "../styles/PaymentStatus.css";
-
-const socket = io("http://localhost:5000"); // ⚙️ backend socket server (adjust port if needed)
 
 const PaymentStatus = () => {
   const [status, setStatus] = useState("Processing Payment...");

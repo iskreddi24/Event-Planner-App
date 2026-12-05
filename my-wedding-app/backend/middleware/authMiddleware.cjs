@@ -1,56 +1,141 @@
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken } = require("../config/security.cjs");
+const { isAdminRole, isSuperAdminRole, hasPermission, normalizeRole } = require("../config/rbac.cjs");
+const dataStore = require("../services/dataStore.cjs");
 
 /**
- * @desc Middleware to verify JWT and attach user info to req.user
+ * Verify Bearer JWT and attach authenticated user context to req.user
  */
 const protect = async (req, res, next) => {
   try {
-    let token;
-
-    if (req.headers.authorization) {
-      const parts = req.headers.authorization.split(" ");
-      token = parts.length === 2 ? parts[1] : parts[0];
+    let token = null;
+    if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+      token = req.headers.authorization.slice(7).trim();
+    } else if (req.headers.authorization) {
+      token = req.headers.authorization.trim();
     }
 
     if (!token) {
-      return res.status(401).json({ message: "Not authorized, no token provided." });
+      return res.status(401).json({ success: false, message: "Authentication required. No access token provided." });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret");
-
-    const userId =
-      decoded._id ||
-      decoded.id ||
-      decoded.userId ||
-      decoded.user?._id ||
-      decoded.user?.id;
-
+    const decoded = verifyAccessToken(token);
+    const userId = decoded._id || decoded.id || decoded.userId;
     if (!userId) {
-      console.error("JWT Decode Error: User ID not found in payload.");
-      return res.status(401).json({ message: "Token payload missing user identifier." });
+      return res.status(401).json({ success: false, message: "Invalid token payload." });
+    }
+
+    // Verify user still exists and is active (not suspended)
+    const dbUser = dataStore.findById("users", userId);
+    if (dbUser && dbUser.status === "suspended") {
+      return res.status(403).json({ success: false, message: "Account has been suspended. Contact support." });
     }
 
     req.user = {
-      _id: userId,
-      role: decoded.role || decoded.user?.role || "user",
+      _id: String(userId),
+      id: String(userId),
+      name: dbUser?.name || decoded.name || "User",
+      email: dbUser?.email || decoded.email || "",
+      role: dbUser?.role || decoded.role || "customer",
+      normalizedRole: normalizeRole(dbUser?.role || decoded.role || "customer"),
+      vendorId: dbUser?.vendorId || decoded.vendorId || null,
+      permissions: dbUser?.customPermissions || decoded.permissions || [],
     };
 
-    next();
+    return next();
   } catch (error) {
-    console.error("Token verification error:", error.message);
-    return res.status(401).json({ message: "Not authorized, token invalid or expired." });
+    return res.status(401).json({
+      success: false,
+      message: "Session expired or invalid token. Please log in again.",
+    });
   }
 };
 
 /**
- * @desc Middleware to verify admin privileges
+ * Optional auth middleware for public endpoints that personalize response if logged in
  */
-const admin = (req, res, next) => {
-  if (req.user && req.user.role === "admin") {
-    next();
-  } else {
-    res.status(403).json({ message: "Not authorized. Admin privileges required." });
+const optionalAuth = (req, res, next) => {
+  try {
+    if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+      const token = req.headers.authorization.slice(7).trim();
+      const decoded = verifyAccessToken(token);
+      if (decoded?._id) {
+        req.user = {
+          _id: String(decoded._id),
+          id: String(decoded._id),
+          name: decoded.name,
+          email: decoded.email,
+          role: decoded.role,
+          normalizedRole: normalizeRole(decoded.role),
+          vendorId: decoded.vendorId || null,
+          permissions: decoded.permissions || [],
+        };
+      }
+    }
+  } catch {
+    // Ignore invalid optional token
   }
+  next();
 };
 
-module.exports = { protect, admin };
+/**
+ * Admin or Super Admin role guard (backward-compatible export name `admin`)
+ */
+const admin = (req, res, next) => {
+  if (req.user && isAdminRole(req.user.role)) {
+    return next();
+  }
+  return res.status(403).json({ success: false, message: "Administrator privileges required." });
+};
+
+/**
+ * Super Administrator exclusive guard
+ */
+const superAdmin = (req, res, next) => {
+  if (req.user && isSuperAdminRole(req.user.role)) {
+    return next();
+  }
+  return res.status(403).json({ success: false, message: "Super Administrator privileges required." });
+};
+
+/**
+ * Role allowlist middleware factory
+ */
+const requireRoles = (...allowedRoles) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: "Authentication required." });
+  }
+  const userNorm = normalizeRole(req.user.role);
+  const allowedNorm = allowedRoles.map(normalizeRole);
+  if (allowedRoles.includes(req.user.role) || allowedNorm.includes(userNorm)) {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: "You do not have permission to access this resource.",
+  });
+};
+
+/**
+ * Fine-grained permission guard middleware factory
+ */
+const requirePermission = (permission) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: "Authentication required." });
+  }
+  if (hasPermission(req.user, permission)) {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: `Missing required permission: ${permission}`,
+  });
+};
+
+module.exports = {
+  protect,
+  optionalAuth,
+  admin,
+  superAdmin,
+  requireRoles,
+  requirePermission,
+};

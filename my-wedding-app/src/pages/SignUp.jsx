@@ -1,98 +1,80 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axiosClient from "../utils/axiosClient";
-import "../styles/Auth.css";
+import { useAuth } from "../context/AuthContext";
 import Toast from "../components/common/Toast";
 import { useToast } from "../hooks/useToast";
+import "../styles/Auth.css";
 
 function SignUp() {
-  const [formData, setFormData] = useState({ name: "", email: "", password: "" });
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", password: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const { login } = useAuth();
   const navigate = useNavigate();
   const { toast, showToast, hideToast } = useToast();
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.name || !formData.email || !formData.password) {
-      showToast("⚠️ Please fill all fields before submitting!", "error");
+    if (formData.password.length < 8) {
+      showToast("Password must be at least 8 characters.", "error");
       return;
     }
 
+    setSubmitting(true);
     try {
       const { data } = await axiosClient.post("/auth/register", formData);
-
       if (data?.token && data?.user) {
-        showToast("Registration successful! Redirecting to login...", "success");
-        setTimeout(() => navigate("/login"), 1000);
-      } else {
-        showToast("Invalid server response.", "error");
+        login(data.user, data.token);
+        showToast("Account created! Welcome to JUEYM Events.", "success");
+        setTimeout(() => navigate("/dashboard"), 500);
       }
     } catch (error) {
-      console.error("Sign Up Error:", error);
-      showToast(
-        error.response?.data?.message || "An error occurred during registration.",
-        "error"
-      );
+      const msg = error.response?.data?.errors?.[0] || error.response?.data?.message || "Registration failed.";
+      showToast(msg, "error");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="auth-page">
-      {toast && (
-        <Toast message={toast.message} type={toast.type} onClose={hideToast} />
-      )}
-
-      <h1 className="auth-title">Create Your Account</h1>
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
+      <h1 className="auth-title">Create Your JUEYM Account</h1>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <label>Name</label>
+        <label>Full Name</label>
         <input
           type="text"
-          name="name"
           value={formData.name}
-          onChange={handleChange}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           required
         />
-
-        <label>Email</label>
+        <label>Email Address</label>
         <input
           type="email"
-          name="email"
           value={formData.email}
-          onChange={handleChange}
+          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
           required
         />
-
-        <label>Password</label>
+        <label>Phone Number (Optional)</label>
+        <input
+          type="tel"
+          value={formData.phone}
+          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+        />
+        <label>Password (min 8 characters)</label>
         <input
           type="password"
-          name="password"
+          minLength={8}
           value={formData.password}
-          onChange={handleChange}
+          onChange={(e) => setFormData({ ...formData, password: e.target.value })}
           required
         />
-
-        <button type="submit" className="auth-btn">
-          Sign Up
+        <button type="submit" className="auth-btn" disabled={submitting}>
+          {submitting ? "Creating Account..." : "Sign Up"}
         </button>
-
         <div className="auth-links">
-          <Link to="/" className="quick-link">
-            Back to Home
-          </Link>
-          <Link to="/login" className="quick-link">
-            Back to Login
-          </Link>
-        </div>
-
-        <div className="owner-register-section">
-          <p>--- OR ---</p>
-          <Link to="/hall-owner-signup" className="auth-btn owner-register-btn">
-            Register as Hall Owner
-          </Link>
+          <Link to="/login" className="quick-link">Already have an account? Login</Link>
+          <Link to="/hall-owner-signup" className="quick-link">Register as Vendor</Link>
         </div>
       </form>
     </div>

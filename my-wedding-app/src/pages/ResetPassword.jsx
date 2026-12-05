@@ -36,7 +36,7 @@ const ResetPassword = () => {
       setLoading(true);
 
       // 🔥 Send new password + token to backend
-      const { data } = await axiosClient.post(`/auth/reset-password/${token}`, {
+      await axiosClient.post(`/auth/reset-password/${token}`, {
         password,
       });
 

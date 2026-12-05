@@ -4,10 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node backend/server.mjs",
+    "start": "NODE_ENV=production node backend/server.mjs",
     "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "lint": "eslint src",
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "test": "node --test backend/tests/*.test.mjs",
+    "migrate": "node backend/scripts/migrate.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-ses": "^3.922.0",
@@ -16,11 +19,15 @@
     "@stripe/stripe-js": "^8.1.0",
     "axios": "^1.12.2",
     "bcryptjs": "^3.0.2",
+    "compression": "^1.8.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "emailjs-com": "^3.2.0",
     "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
     "form-data": "^4.0.4",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mailgun.js": "^12.1.1",
     "mongoose": "^8.18.2",
@@ -34,7 +41,8 @@
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
     "stripe": "^19.1.0",
-    "swiper": "^12.0.2"
+    "swiper": "^12.0.2",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
@@ -45,9 +53,6 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.4.0",
-    "vite": "npm:rolldown-vite@7.1.12"
-  },
-  "overrides": {
-    "vite": "npm:rolldown-vite@7.1.12"
+    "vite": "^6.3.5"
   }
 }

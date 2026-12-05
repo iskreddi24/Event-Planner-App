@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import axiosClient from "../utils/axiosClient";
-import { io } from "socket.io-client";
+import { socket } from "../utils/socket";
 import "../styles/VIPWeddingService.css";
 
 import {
@@ -15,20 +15,11 @@ import {
 } from "react-icons/fa";
 import { GiBigDiamondRing } from "react-icons/gi";
 
-// ✅ Socket connection
-const socket = io("http://localhost:8080", {
-  transports: ["websocket"],
-  withCredentials: true,
-});
-
 const VIPWeddingServiceComp = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   const [selectedCity, setSelectedCity] = useState("Hyderabad");
-  const [actions, setActions] = useState([]);
-  const [chat, setChat] = useState([]);
-  const [message, setMessage] = useState("");
   const [notification, setNotification] = useState(null);
   const [bookings, setBookings] = useState([]); // 🆕 User bookings
   const [functionHalls, setFunctionHalls] = useState({
@@ -131,11 +122,8 @@ const VIPWeddingServiceComp = () => {
       });
     });
 
-    socket.on("vipChatUpdate", (msg) => setChat((prev) => [...prev, msg]));
-
     return () => {
       socket.off("vipHallAdded");
-      socket.off("vipChatUpdate");
     };
   }, []);
 
@@ -176,18 +164,6 @@ const VIPWeddingServiceComp = () => {
       console.error("Error booking venue:", err);
       showNotification("❌ Something went wrong while booking!", "error");
     }
-  };
-
-  const sendMessage = () => {
-    if (!message.trim()) return;
-    const msg = {
-      sender: user?.name || "User",
-      text: message,
-      time: new Date().toLocaleTimeString(),
-    };
-    socket.emit("vipChatMessage", msg);
-    setChat((prev) => [...prev, msg]);
-    setMessage("");
   };
 
   if (!isAuthenticated)

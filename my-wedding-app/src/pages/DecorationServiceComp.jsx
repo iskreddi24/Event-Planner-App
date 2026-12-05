@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
-import axios from "axios";
+import { useState, useEffect, useCallback } from "react";
+import axiosClient from "../utils/axiosClient";
+import { useAuth } from "../context/AuthContext";
 import "../styles/DecorationServiceComp.css";
 
 function DecorationServiceComp() {
+  const { isAuthenticated, user } = useAuth();
   const [formData, setFormData] = useState({
-    userName: "",
-    email: "",
-    phone: "",
+    userName: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
     eventType: "",
     theme: "",
     membersCount: "",
@@ -16,22 +18,39 @@ function DecorationServiceComp() {
     message: "",
   });
 
-  const [status, setStatus] = useState("");
+  const [status] = useState("");
   const [bookings, setBookings] = useState([]);
   const [notification, setNotification] = useState(null); // 🔔 Notification state
 
   useEffect(() => {
-    fetchBookings();
-  }, []);
-
-  const fetchBookings = async () => {
-    try {
-      const res = await axios.get("http://localhost:8080/api/decoration");
-      setBookings(res.data);
-    } catch (err) {
-      console.error("Error fetching bookings:", err);
+    if (user) {
+      setFormData((prev) => ({
+        ...prev,
+        userName: prev.userName || user.name || "",
+        email: prev.email || user.email || "",
+        phone: prev.phone || user.phone || "",
+      }));
     }
-  };
+  }, [user]);
+
+  const fetchBookings = useCallback(async () => {
+    if (!isAuthenticated) {
+      setBookings([]);
+      return;
+    }
+    try {
+      const res = await axiosClient.get("/decoration");
+      setBookings(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      if (err.response?.status !== 401) {
+        console.error("Error fetching bookings:", err);
+      }
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -46,7 +65,7 @@ function DecorationServiceComp() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("http://localhost:8080/api/decoration", formData);
+      const res = await axiosClient.post("/decoration", formData);
 
       showNotification(
         `🎉 Booking confirmed for your ${formData.eventType || "event"}!`,
@@ -54,9 +73,9 @@ function DecorationServiceComp() {
       );
 
       setFormData({
-        userName: "",
-        email: "",
-        phone: "",
+        userName: user?.name || "",
+        email: user?.email || "",
+        phone: user?.phone || "",
         eventType: "",
         theme: "",
         membersCount: "",
@@ -66,7 +85,11 @@ function DecorationServiceComp() {
         message: "",
       });
 
-      fetchBookings();
+      if (isAuthenticated) {
+        fetchBookings();
+      } else if (res.data?.booking) {
+        setBookings((prev) => [res.data.booking, ...prev]);
+      }
     } catch (err) {
       console.error("Error submitting form:", err);
       showNotification("❌ Error submitting booking! Please try again.", "error");
@@ -212,7 +235,11 @@ function DecorationServiceComp() {
               </div>
             ))
           ) : (
-            <p className="no-bookings-message">No previous bookings yet.</p>
+            <p className="no-bookings-message">
+              {isAuthenticated
+                ? "No previous bookings yet."
+                : "Log in to view your previous decoration bookings."}
+            </p>
           )}
         </div>
       </div>

@@ -22,7 +22,7 @@ function ExclusiveServicesComp() {
         message: ""
     });
 
-    const [statusMessage, setStatusMessage] = useState("");
+    const [, setStatusMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const [bookings, setBookings] = useState([]);
     const [notification, setNotification] = useState(null); // 🔔 new inline notification

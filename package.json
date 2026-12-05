@@ -1,0 +1,15 @@
+{
+  "name": "jueym-events-workspace",
+  "private": true,
+  "version": "2.0.0",
+  "workspaces": [
+    "my-wedding-app"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=my-wedding-app",
+    "build": "npm run build --workspace=my-wedding-app",
+    "lint": "npm run lint --workspace=my-wedding-app",
+    "start": "npm run start --workspace=my-wedding-app",
+    "test": "npm run test --workspace=my-wedding-app"
+  }
+}

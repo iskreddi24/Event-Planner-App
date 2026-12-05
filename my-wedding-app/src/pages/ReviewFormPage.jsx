@@ -6,7 +6,7 @@ import { FaRegSmile, FaRegFrown } from "react-icons/fa";
 import "../styles/ReviewFormPage.css";
 
 function ReviewFormPage() {
-    const { isAuthenticated, user } = useAuth();
+    const { isAuthenticated } = useAuth();
     const [loading, setLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
 

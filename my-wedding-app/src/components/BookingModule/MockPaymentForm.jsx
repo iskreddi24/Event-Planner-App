@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import axiosClient from '../../utils/axiosClient';
 import "../../styles/bookingStyles.css";
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 export default function MockPaymentForm({ bookingId, amount, onSuccess }) {
     const [loading, setLoading] = useState(false);
@@ -13,18 +11,24 @@ export default function MockPaymentForm({ bookingId, amount, onSuccess }) {
         setLoading(true);
         setMockError(null);
 
-        const mockIntentId = `pi_mock_${Math.random().toString(36).substring(2, 15)}`;
-
         try {
-            await axios.put(`${API_URL}/booking/confirm/${bookingId}`, {
-                paymentIntentId: mockIntentId
+            const intentRes = await axiosClient.post('/payment/create-payment-intent', {
+                bookingId,
+                paymentMethod: 'card',
             });
-
-            onSuccess({ id: mockIntentId, status: 'succeeded' });
-
+            const settleRes = await axiosClient.post('/payment/verify-and-settle', {
+                paymentIntentId: intentRes.data.paymentIntentId,
+                simulateOutcome: 'succeeded',
+            });
+            onSuccess({
+                id: intentRes.data.paymentIntentId,
+                status: 'succeeded',
+                invoice: settleRes.data.invoice,
+                booking: settleRes.data.booking,
+            });
         } catch (err) {
-            console.error("Mock Confirmation Error:", err);
-            setMockError(err.response?.data?.message || 'Mock confirmation failed on server. Check backend logs.');
+            console.error("Payment Confirmation Error:", err);
+            setMockError(err.response?.data?.message || 'Payment verification failed on server.');
         } finally {
             setLoading(false);
         }

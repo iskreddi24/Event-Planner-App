@@ -35,10 +35,14 @@ function Footer() {
                 <div className="mycondiv">
                     <h2>Quick Links</h2>
                     <ul className="footer-links">
-                        <li><a href="/about" className="footer-link">About Us</a></li>
-                        <li><a href="/blog" className="footer-link">Blog</a></li>
-                        <li><a href="/contact" className="footer-link">Contact</a></li>
-                        {/* New Link for Review Submission */}
+                        <li><Link to="/discover" className="footer-link">Discover Venues & Services</Link></li>
+                        <li><Link to="/quotations" className="footer-link">Custom Quotations</Link></li>
+                        <li><Link to="/about" className="footer-link">About Us</Link></li>
+                        <li><Link to="/faq" className="footer-link">FAQ</Link></li>
+                        <li><Link to="/privacy-policy" className="footer-link">Privacy Policy</Link></li>
+                        <li><Link to="/terms" className="footer-link">Terms & Conditions</Link></li>
+                        <li><Link to="/cancellation-policy" className="footer-link">Cancellation & Refunds</Link></li>
+                        <li><Link to="/contact" className="footer-link">Contact</Link></li>
                         <li>
                             <Link to="/submit-review" className="footer-link review-link">
                                 Leave a Review

@@ -1,101 +1,193 @@
-import React, { useState } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import axios from 'axios';
-import "../../styles/bookingStyles.css"; 
-import MockPaymentForm from './MockPaymentForm.jsx'; 
+import React, { useState, useEffect } from "react";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import axiosClient from "../../utils/axiosClient";
+import "../../styles/bookingStyles.css";
 
-const STRIPE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholderkey';
-const API_URL = import.meta.env.VITE_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
-const USE_MOCK_PAYMENTS = import.meta.env.VITE_MOCK_PAYMENTS === 'true';
+const STRIPE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
+const stripePromise = STRIPE_KEY.startsWith("pk_") ? loadStripe(STRIPE_KEY) : null;
 
-const stripePromise = USE_MOCK_PAYMENTS ? null : loadStripe(STRIPE_KEY);
+function LiveStripeCheckout({ bookingId, orderId, paymentType, amount, onSuccess, onCancel }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-function CheckoutForm({ bookingId, amount, onSuccess }) {
-    const stripe = useStripe();
-    const elements = useElements();
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!stripe || !elements) return;
+    setLoading(true);
+    setError(null);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError(null);
+    try {
+      const idempotencyKey = `pay_${bookingId || orderId}_${Date.now()}`;
+      const intentRes = await axiosClient.post("/payments/create-payment-intent", {
+        bookingId,
+        orderId,
+        paymentType,
+        idempotencyKey,
+      });
 
-        if (!stripe || !elements) return;
+      const confirm = await stripe.confirmCardPayment(intentRes.data.clientSecret, {
+        payment_method: { card: elements.getElement(CardElement) },
+      });
 
-        try {
-            const res = await axios.post(`${API_URL}/payments/create-payment-intent`, { bookingId, amount });
-            const clientSecret = res.data.clientSecret;
+      if (confirm.error) {
+        setError(confirm.error.message);
+        setLoading(false);
+        return;
+      }
 
-            const cardElement = elements.getElement(CardElement);
-            const confirm = await stripe.confirmCardPayment(clientSecret, {
-                payment_method: { card: cardElement }
-            });
+      const verifyRes = await axiosClient.post("/payments/verify-and-settle", {
+        paymentId: intentRes.data.paymentId,
+        providerRef: confirm.paymentIntent.id,
+        paymentMethod: "Stripe Card",
+      });
 
-            if (confirm.error) {
-                setError(confirm.error.message);
-                setLoading(false);
-                return;
-            }
+      onSuccess(verifyRes.data);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Payment verification failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-            if (confirm.paymentIntent && confirm.paymentIntent.status === 'succeeded') {
-                await axios.put(`${API_URL}/booking/confirm/${bookingId}`, { paymentIntentId: confirm.paymentIntent.id });
-                onSuccess(confirm.paymentIntent);
-            }
-
-        } catch (err) {
-            console.error(err);
-            setError(err.response?.data?.error || err.message || 'Payment failed. Check server logs.'); 
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="checkout-form">
-            <h5>Pay securely with card</h5>
-            <div className="card-element-container">
-                <CardElement options={{ style: { base: { fontSize: '16px' } } }} />
-            </div>
-            {error && <div className="payment-error error-message">{error}</div>}
-
-            <div className="payment-amount">Total Amount: <span>₹{amount?.toLocaleString('en-IN')}</span></div>
-
-            <button
-                type="submit"
-                disabled={!stripe || loading}
-                className="payment-button"
-            >
-                {loading ? 'Processing Payment...' : `Confirm Payment of ₹${amount?.toLocaleString('en-IN')}`}
-            </button>
-        </form>
-    );
+  return (
+    <form onSubmit={handleSubmit} className="checkout-form">
+      <h5>Pay Securely via Stripe</h5>
+      <div className="card-element-container">
+        <CardElement options={{ style: { base: { fontSize: "16px" } } }} />
+      </div>
+      {error && <div className="ent-alert ent-alert-error">{error}</div>}
+      <div className="payment-amount">
+        Payable Amount: <span>₹{Number(amount).toLocaleString("en-IN")}</span>
+      </div>
+      <div style={{ display: "flex", gap: 10 }}>
+        <button type="submit" disabled={!stripe || loading} className="ent-btn ent-btn-primary">
+          {loading ? "Verifying..." : `Pay ₹${Number(amount).toLocaleString("en-IN")}`}
+        </button>
+        {onCancel && (
+          <button type="button" className="ent-btn ent-btn-secondary" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
 }
 
-export default function StripePaymentPortal({ bookingId, amount, onSuccess }) {
-    
-    if (USE_MOCK_PAYMENTS) {
-        return (
-            <div className="payment-portal-container">
-                <h4 className="payment-portal-title mock-title">Testing Gateway</h4>
-                <p className="payment-portal-info mock-warning">Payment is simulated for testing. No actual transaction will occur.</p>
-                <MockPaymentForm bookingId={bookingId} amount={amount} onSuccess={onSuccess} />
-            </div>
-        );
-    }
+function VerifiedSandboxCheckout({ bookingId, orderId, paymentType = "advance", amount, onSuccess, onCancel }) {
+  const [method, setMethod] = useState("UPI / Instant Transfer");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-    if (!STRIPE_KEY || STRIPE_KEY === 'pk_test_placeholderkey') {
-        return <p className="error-message">Payment system not configured. Set VITE_STRIPE_PUBLISHABLE_KEY in .env.</p>
+  const runPayment = async (simulateFailure = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const idempotencyKey = `pay_${bookingId || orderId}_${paymentType}_${Date.now()}`;
+      const intentRes = await axiosClient.post("/payments/create-payment-intent", {
+        bookingId,
+        orderId,
+        paymentType,
+        idempotencyKey,
+      });
+
+      const verifyRes = await axiosClient.post("/payments/verify-and-settle", {
+        paymentId: intentRes.data.paymentId,
+        providerRef: intentRes.data.providerRef,
+        paymentMethod: method,
+        simulateFailure,
+      });
+
+      onSuccess(verifyRes.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Payment could not be completed.");
+    } finally {
+      setLoading(false);
     }
-    
+  };
+
+  return (
+    <div className="ent-card">
+      <h4 style={{ marginTop: 0 }}>Server-Verified Payment Gateway</h4>
+      <p style={{ fontSize: "0.86rem", color: "var(--ent-text-muted)" }}>
+        Amount is calculated and verified strictly on the server with idempotency protection. Configure{" "}
+        <code>STRIPE_SECRET_KEY</code> and <code>VITE_STRIPE_PUBLISHABLE_KEY</code> in environment settings for live
+        Stripe card charges.
+      </p>
+
+      <div className="ent-field" style={{ marginBottom: 14 }}>
+        <label>Payment Method</label>
+        <select className="ent-select" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <option value="UPI / Instant Transfer">UPI / Instant Transfer</option>
+          <option value="Credit / Debit Card">Credit / Debit Card (Tokenized)</option>
+          <option value="Net Banking">Net Banking</option>
+        </select>
+      </div>
+
+      {error && <div className="ent-alert ent-alert-error">{error}</div>}
+
+      <div style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: 16 }}>
+        Amount Due: ₹{Number(amount).toLocaleString("en-IN")}
+      </div>
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button type="button" className="ent-btn ent-btn-primary" disabled={loading} onClick={() => runPayment(false)}>
+          {loading ? "Verifying with Server..." : `Authorize & Pay ₹${Number(amount).toLocaleString("en-IN")}`}
+        </button>
+        <button
+          type="button"
+          className="ent-btn ent-btn-danger"
+          disabled={loading}
+          onClick={() => runPayment(true)}
+          title="Test failed payment handling without confirming booking"
+        >
+          Simulate Declined Payment
+        </button>
+        {onCancel && (
+          <button type="button" className="ent-btn ent-btn-secondary" onClick={onCancel}>
+            Back
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function StripePaymentPortal({ bookingId, orderId, paymentType = "advance", amount, onSuccess, onCancel }) {
+  const [stripeActive, setStripeActive] = useState(false);
+
+  useEffect(() => {
+    axiosClient
+      .get("/payments/config")
+      .then((res) => setStripeActive(Boolean(res.data?.stripeConfigured && stripePromise)))
+      .catch(() => setStripeActive(false));
+  }, []);
+
+  if (stripeActive && stripePromise) {
     return (
-        <Elements stripe={stripePromise}>
-            <div className="payment-portal-container">
-                <h4 className="payment-portal-title">Payment Gateway</h4>
-                <p className="payment-portal-info">Finalizing your booking details...</p>
-                <CheckoutForm bookingId={bookingId} amount={amount} onSuccess={onSuccess} />
-            </div>
-        </Elements>
+      <Elements stripe={stripePromise}>
+        <LiveStripeCheckout
+          bookingId={bookingId}
+          orderId={orderId}
+          paymentType={paymentType}
+          amount={amount}
+          onSuccess={onSuccess}
+          onCancel={onCancel}
+        />
+      </Elements>
     );
+  }
+
+  return (
+    <VerifiedSandboxCheckout
+      bookingId={bookingId}
+      orderId={orderId}
+      paymentType={paymentType}
+      amount={amount}
+      onSuccess={onSuccess}
+      onCancel={onCancel}
+    />
+  );
 }
